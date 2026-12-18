@@ -192,17 +192,19 @@ func _process(_delta: float) -> bool:
 		_check(float(surv.threats[0]["x"]) > right_edge and float(surv.threats[1]["x"]) > right_edge, "Both Ordinary Threats blocked outside First Camp protection")
 		_check(eg.get_camp_integrity() == 3, "First Camp integrity remains 3/3 against multiple Ordinary Threats")
 
-		# Place unprotected player overlapping BOTH threats in a single tick -> invulnerability blocks double hit!
+		# Place unprotected player overlapping BOTH threats -> both wind up and execute simultaneously, invulnerability blocks double hit!
 		eg.player.global_position.x = float(surv.threats[0]["x"]) + 2.0
 		var hits_before: int = _hit_signals
-		eg._update_night_survival(0.05)
-		_check(_hit_signals == hits_before + 1 and surv.get_player_vitality() == 2, "Multiple threats in one tick cannot bypass player invulnerability (exactly 1 hit)")
+		eg._update_night_survival(0.05) # enter WINDUP
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_WINDUP_SEC + 0.05) # execute committed strikes
+		_check(_hit_signals == hits_before + 1 and surv.get_player_vitality() == 2, "Multiple threats executing simultaneously cannot bypass player invulnerability (exactly 1 hit)")
 
 		# Overwhelmed retreat & Gold loss still work
 		for _s: int in range(2):
 			eg._update_night_survival(1.3)
 			eg.player.global_position.x = float(surv.threats[0]["x"]) + 2.0
 			eg._update_night_survival(0.05)
+			eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_WINDUP_SEC + 0.05)
 		_check(_retreat_signals == 1 and eg.ledger.get_amount(&"gold") == 1 and is_equal_approx(eg.player.global_position.x, EldergroveForestArrival.CAMP_SITE_X), "Overwhelmed retreat and 1 Gold penalty remain intact")
 
 		# Defeat primary threat[0] FIRST while threat[1] survives -> verify presenter slot lifecycle stays valid across nights

@@ -7,6 +7,16 @@ This changelog records repository changes that actually occurred. Planned featur
 
 ---
 
+## [2026-12-18] N6.14: Telegraph & Committed Threat Attacks
+
+**Type:** Gameplay & combat readability milestone slice (N6.14)
+**Branch:** `feature/n614-threat-attack-telegraph`
+
+- Replaced immediate contact damage in `scripts/survival/EldergroveNightSurvival.gd` with an explicit, independent per-threat attack state machine (`APPROACH -> WINDUP -> ATTACK -> RECOVERY -> APPROACH`), centralized tuning constants (`THREAT_ATTACK_ACQUISITION_RANGE = 36.0`, `THREAT_ATTACK_EXECUTION_RANGE = 40.0`, `THREAT_ATTACK_WINDUP_SEC = 0.65`, `THREAT_ATTACK_EXECUTION_SEC = 0.14`, `THREAT_ATTACK_RECOVERY_SEC = 1.0`), single-transition-per-tick large-delta safety, and signals `threat_attack_windup_started` and `threat_attack_executed`.
+- Preserved blocked Ordinary Threat First Camp shielding, Gloom Brute First Camp breach & integrity damage, N6.12-A historical `encounter_was_breached` reporting, Ward Pulse stagger interruption, shared player invulnerability, and `SaveManager` schema v2 compatibility.
+- Extended `scripts/survival/EldergroveThreatPresenter.gd` with integer-aligned, nearest-neighbor per-threat pixel-art windup telegraphs (`TelegraphCue`), directional attack execution cues (`ThreatStrikeCue`), and confirmed-hit-only impact cues (`ThreatHitConfirmCue`), and wired event-driven windup/evade HUD feedback in `scripts/world/EldergroveForestArrival.gd`.
+- Added `tests/test_n614_threat_attack_telegraph.gd` (registered in `tests/run_all.sh` and `.github/workflows/godot-ci.yml`), updated committed-attack timing in `test_n610`–`test_n613` without weakening assertions, and documented N6.14 in `docs/narrative/N614_IMPLEMENTATION_REPORT.md` and `docs/narrative/N5_IMPLEMENTATION_ROADMAP.md`.
+
 ## [2026-12-18] N6.13: Mixed-Archetype Threat Encounters
 
 **Type:** Gameplay milestone slice (N6.13)

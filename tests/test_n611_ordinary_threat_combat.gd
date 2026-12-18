@@ -167,10 +167,11 @@ func _process(_delta: float) -> bool:
 		eg._update_night_survival(0.1)
 		_check(surv.is_encounter_active() and surv.threat_class == EldergroveNightSurvival.ThreatClass.ORDINARY and surv.threat_hp == 2, "Day 3 independent Ordinary Threat spawns with fresh 2/2 HP")
 
-		# Step outside camp to verify N6.10 contact damage + overwhelmed retreat + 1G drop still work
+		# Step outside camp to verify N6.10/N6.14 committed damage + overwhelmed retreat + 1G drop still work
 		for _strike: int in range(3):
 			eg.player.global_position.x = surv.threat_x + 5.0
 			eg._update_night_survival(0.05)
+			eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_WINDUP_SEC + 0.05)
 			if _strike < 2:
 				eg._update_night_survival(1.3)
 		_check(_overwhelmed_signals == 1 and eg.ledger.get_amount(&"gold") == 1 and is_equal_approx(eg.player.global_position.x, EldergroveForestArrival.CAMP_SITE_X), "N6.10 contact damage, overwhelmed retreat, and 1G loss remain intact")

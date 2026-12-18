@@ -195,14 +195,15 @@ func _process(_delta: float) -> bool:
 		_check(float(surv.threats[0]["stagger_remaining"]) > 0.0 and float(surv.threats[1]["stagger_remaining"]) > 0.0, "Both Brute and Raider receive independent stagger timers")
 		_check(not surv.camp_breached and surv.encounter_was_breached, "Repelling Brute clears active breach while preserving encounter breach history")
 
-		# Simultaneous mixed-threat player contact cannot bypass invulnerability window
+		# Simultaneous mixed-threat committed attacks cannot bypass invulnerability window
 		eg._update_night_survival(3.1) # expire stagger on both
 		surv.threats[0]["x"] = 400.0
 		surv.threats[1]["x"] = 402.0
 		surv.restore_player_vitality()
 		eg.player.global_position.x = 401.0
 		var hits_before: int = _hit_signals
-		eg._update_night_survival(0.05)
+		eg._update_night_survival(0.05) # both enter WINDUP
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_WINDUP_SEC + 0.05) # both execute simultaneously
 		_check(_hit_signals == hits_before + 1 and surv.get_player_vitality() == 2 and surv.is_player_invulnerable(), "Simultaneous mixed threats cannot deal multiple player hits in one invulnerability window")
 
 		# Defeat Brute FIRST -> Raider survives, encounter stays ACTIVE, Brute actor hides, Raider actor stays visible

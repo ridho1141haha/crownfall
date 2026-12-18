@@ -1,7 +1,7 @@
 class_name EldergroveNightSurvival
 extends RefCounted
 
-## N6.4–N6.13: Authoritative, deterministic Eldergrove night survival, camp defense & mixed-archetype combat.
+## N6.4–N6.14: Authoritative, deterministic Eldergrove night survival, camp defense & telegraphed threat combat.
 ##
 ## Distinguishes two explicit threat classes:
 ##   - ThreatClass.ORDINARY ("raider", 2 HP): blocked strictly outside First Camp's
@@ -15,6 +15,9 @@ extends RefCounted
 ##   - Every 5th day (day % 5 == 0): 1 Gloom Brute (Breach-Capable) + 1 Ordinary Threat (Mixed)
 ##   - Other non-breach days: 1 Ordinary Threat
 ##
+## Per-threat committed attack sequence (N6.14):
+##   APPROACH -> WINDUP -> ATTACK -> RECOVERY -> APPROACH
+##
 ## Driven strictly by existing TimeManager phases/signals; no parallel clock.
 
 signal encounter_started(day_number: int, threat_class: int, archetype: String)
@@ -25,12 +28,21 @@ signal defense_pulse_activated(day_number: int, threat_class: int, new_threat_x:
 signal camp_integrity_changed(current_integrity: int, max_integrity: int, delta: int)
 signal threat_health_changed(day_number: int, current_hp: int, max_hp: int, damage: int)
 signal threat_defeated(day_number: int, archetype: String)
+signal threat_attack_windup_started(day_number: int, threat_id: String, archetype: String, threat_x: float)
+signal threat_attack_executed(day_number: int, threat_id: String, archetype: String, threat_x: float, hit_confirmed: bool)
 signal player_hit_by_threat(day_number: int, current_vitality: int, max_vitality: int, knockback_dir: int)
 signal player_overwhelmed(day_number: int, archetype: String)
 
 enum ThreatClass {
 	ORDINARY,
 	BREACH_CAPABLE,
+}
+
+enum ThreatAttackState {
+	APPROACH,
+	WINDUP,
+	ATTACK,
+	RECOVERY,
 }
 
 enum EncounterState {
@@ -55,6 +67,11 @@ const MIN_WORLD_X: float = -760.0
 const MAX_WORLD_X: float = 760.0
 const ENCOUNTER_START_OFFSET_SEC: float = 45.0
 const THREAT_CONTACT_RANGE: float = 28.0
+const THREAT_ATTACK_ACQUISITION_RANGE: float = 36.0
+const THREAT_ATTACK_EXECUTION_RANGE: float = 40.0
+const THREAT_ATTACK_WINDUP_SEC: float = 0.65
+const THREAT_ATTACK_EXECUTION_SEC: float = 0.14
+const THREAT_ATTACK_RECOVERY_SEC: float = 1.0
 const ORDINARY_SPEED: float = 95.0
 const BREACH_SPEED: float = 55.0
 const BREACH_NIGHT_INTERVAL: int = 5
@@ -322,7 +339,33 @@ func _make_threat_entry(day_number: int, index: int, t_class: ThreatClass, spawn
 		"blocked": false,
 		"breached": false,
 		"player_threatened": false,
+		"attack_state": ThreatAttackState.APPROACH,
+		"attack_timer": 0.0,
+		"attack_cue_remaining": 0.0,
+		"last_attack_hit": false,
 	}
+
+
+func _reset_threat_attack_state(t: Dictionary) -> void:
+	t["attack_state"] = ThreatAttackState.APPROACH
+	t["attack_timer"] = 0.0
+	t["attack_cue_remaining"] = 0.0
+	t["last_attack_hit"] = false
+	t["player_threatened"] = false
+
+
+func get_threat_attack_state(threat_id: String) -> ThreatAttackState:
+	for t: Dictionary in threats:
+		if String(t.get("id", "")) == threat_id:
+			return int(t.get("attack_state", ThreatAttackState.APPROACH)) as ThreatAttackState
+	return ThreatAttackState.APPROACH
+
+
+func is_any_threat_winding_up() -> bool:
+	for t: Dictionary in threats:
+		if not bool(t.get("is_defeated", false)) and int(t.get("attack_state", ThreatAttackState.APPROACH)) == ThreatAttackState.WINDUP:
+			return true
+	return false
 
 
 func start_encounter(day_number: int, forced_class: int = -1, forced_count: int = -1) -> bool:
@@ -488,7 +531,7 @@ func apply_player_attack(player_x: float, facing_dir: int) -> Dictionary:
 		t["is_defeated"] = true
 		t["blocked"] = false
 		t["breached"] = false
-		t["player_threatened"] = false
+		_reset_threat_attack_state(t)
 		defeated_now = true
 
 	threats[idx] = t
@@ -544,7 +587,7 @@ func apply_camp_defense_pulse(camp_built: bool) -> Dictionary:
 		t["x"] = new_x
 		t["stagger_remaining"] = stagger_sec
 		t["blocked"] = false
-		t["player_threatened"] = false
+		_reset_threat_attack_state(t)
 		if was_breached and not is_x_inside_camp_protection(new_x, camp_built):
 			t["breached"] = false
 			repelled_breach = true
@@ -594,21 +637,85 @@ func tick(delta: float, player_x: float, camp_built: bool) -> void:
 		var hf: float = float(t.get("hit_flash_remaining", 0.0))
 		if hf > 0.0:
 			t["hit_flash_remaining"] = maxf(0.0, hf - delta)
+		var cue_rem: float = float(t.get("attack_cue_remaining", 0.0))
+		if cue_rem > 0.0:
+			t["attack_cue_remaining"] = maxf(0.0, cue_rem - delta)
 		var stag: float = float(t.get("stagger_remaining", 0.0))
 		if stag > 0.0:
 			t["stagger_remaining"] = maxf(0.0, stag - delta)
-			t["player_threatened"] = false
+			_reset_threat_attack_state(t)
 			threats[i] = t
 			continue
 
 		var tc: ThreatClass = int(t["threat_class"]) as ThreatClass
 		var arch: String = String(t["archetype"])
+		var tid: String = String(t["id"])
 		var tx: float = float(t["x"])
+		var atk_state: ThreatAttackState = int(t.get("attack_state", ThreatAttackState.APPROACH)) as ThreatAttackState
+		var atk_timer: float = maxf(0.0, float(t.get("attack_timer", 0.0)))
+		var shielded_by_camp: bool = tc == ThreatClass.ORDINARY and is_x_inside_camp_protection(player_x, camp_built)
+
+		if atk_state == ThreatAttackState.WINDUP:
+			atk_timer = maxf(0.0, atk_timer - delta)
+			if atk_timer > 0.0:
+				t["attack_timer"] = atk_timer
+				t["player_threatened"] = true
+				threats[i] = t
+				continue
+			# Execute committed strike once, then enter RECOVERY (prevents timer underflow / large-delta double hits)
+			var exec_dist: float = absf(tx - player_x)
+			var can_hit: bool = exec_dist <= THREAT_ATTACK_EXECUTION_RANGE and not shielded_by_camp and not is_player_invulnerable()
+			t["attack_state"] = ThreatAttackState.RECOVERY
+			t["attack_timer"] = THREAT_ATTACK_RECOVERY_SEC
+			t["attack_cue_remaining"] = THREAT_ATTACK_EXECUTION_SEC
+			t["last_attack_hit"] = can_hit
+			t["player_threatened"] = false
+			threats[i] = t
+			_sync_primary_threat_mirrors()
+			threat_attack_executed.emit(active_day, tid, arch, tx, can_hit)
+			if can_hit:
+				var knock_dir: int = -1 if player_x <= tx else 1
+				player_vitality = maxi(0, player_vitality - 1)
+				player_hit_flash_remaining = PLAYER_HIT_FLASH_SEC
+				if player_vitality <= 0:
+					player_overwhelmed_count += 1
+					player_vitality = PLAYER_MAX_VITALITY
+					player_invuln_remaining = PLAYER_RETREAT_INVULN_SEC
+					player_hit_by_threat.emit(active_day, 0, PLAYER_MAX_VITALITY, knock_dir)
+					player_overwhelmed.emit(active_day, arch)
+				else:
+					player_invuln_remaining = PLAYER_HIT_INVULN_SEC
+					player_hit_by_threat.emit(active_day, player_vitality, PLAYER_MAX_VITALITY, knock_dir)
+			continue
+
+		if atk_state == ThreatAttackState.RECOVERY:
+			atk_timer = maxf(0.0, atk_timer - delta)
+			if atk_timer <= 0.0:
+				t["attack_state"] = ThreatAttackState.APPROACH
+				t["attack_timer"] = 0.0
+			else:
+				t["attack_timer"] = atk_timer
+			t["player_threatened"] = false
+			threats[i] = t
+			continue
+
+		# APPROACH state: enter WINDUP if already inside acquisition range (and not blocked by First Camp)
+		if not shielded_by_camp and absf(tx - player_x) <= THREAT_ATTACK_ACQUISITION_RANGE:
+			t["attack_state"] = ThreatAttackState.WINDUP
+			t["attack_timer"] = THREAT_ATTACK_WINDUP_SEC
+			t["player_threatened"] = true
+			threats[i] = t
+			_sync_primary_threat_mirrors()
+			threat_attack_windup_started.emit(active_day, tid, arch, tx)
+			continue
+
 		var spd: float = BREACH_SPEED if tc == ThreatClass.BREACH_CAPABLE else ORDINARY_SPEED
 		var dir: float = signf(player_x - tx)
 		if is_zero_approx(dir):
 			dir = -1.0
-		var desired_x: float = clampf(tx + dir * spd * delta, MIN_WORLD_X, MAX_WORLD_X)
+		var step: float = spd * delta
+		var dist_to_player: float = absf(player_x - tx)
+		var desired_x: float = clampf(player_x if step >= dist_to_player else (tx + dir * step), MIN_WORLD_X, MAX_WORLD_X)
 
 		# Explicit First Camp protection enforcement per threat
 		if is_camp_protection_active(camp_built) and not can_penetrate_camp_protection(tc):
@@ -641,24 +748,16 @@ func tick(delta: float, player_x: float, camp_built: bool) -> void:
 					camp_integrity_changed.emit(camp_integrity, MAX_CAMP_INTEGRITY, camp_integrity - prev_int)
 				camp_protection_breached.emit(active_day, arch, desired_x)
 
-		var threatened: bool = absf(desired_x - player_x) <= THREAT_CONTACT_RANGE
-		t["player_threatened"] = threatened
-		threats[i] = t
-		if threatened and not is_player_invulnerable():
-			var shielded_by_camp: bool = tc == ThreatClass.ORDINARY and is_x_inside_camp_protection(player_x, camp_built)
-			if not shielded_by_camp:
-				var knock_dir: int = -1 if player_x <= desired_x else 1
-				player_vitality = maxi(0, player_vitality - 1)
-				player_hit_flash_remaining = PLAYER_HIT_FLASH_SEC
-				if player_vitality <= 0:
-					player_overwhelmed_count += 1
-					player_vitality = PLAYER_MAX_VITALITY
-					player_invuln_remaining = PLAYER_RETREAT_INVULN_SEC
-					player_hit_by_threat.emit(active_day, 0, PLAYER_MAX_VITALITY, knock_dir)
-					player_overwhelmed.emit(active_day, arch)
-				else:
-					player_invuln_remaining = PLAYER_HIT_INVULN_SEC
-					player_hit_by_threat.emit(active_day, player_vitality, PLAYER_MAX_VITALITY, knock_dir)
+		if not shielded_by_camp and absf(desired_x - player_x) <= THREAT_ATTACK_ACQUISITION_RANGE:
+			t["attack_state"] = ThreatAttackState.WINDUP
+			t["attack_timer"] = THREAT_ATTACK_WINDUP_SEC
+			t["player_threatened"] = true
+			threats[i] = t
+			_sync_primary_threat_mirrors()
+			threat_attack_windup_started.emit(active_day, tid, arch, desired_x)
+		else:
+			t["player_threatened"] = false
+			threats[i] = t
 
 	_sync_primary_threat_mirrors()
 
@@ -674,9 +773,9 @@ func resolve_encounter(survived: bool = true) -> bool:
 	for i: int in range(threats.size()):
 		var t: Dictionary = threats[i]
 		t["blocked"] = false
-		t["player_threatened"] = false
 		t["stagger_remaining"] = 0.0
 		t["hit_flash_remaining"] = 0.0
+		_reset_threat_attack_state(t)
 		threats[i] = t
 	defense_cooldown_remaining = 0.0
 	defense_pulse_visual_remaining = 0.0
