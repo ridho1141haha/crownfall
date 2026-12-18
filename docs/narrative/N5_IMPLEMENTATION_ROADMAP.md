@@ -1,6 +1,6 @@
 # Crownfall — N5 Chapter I Implementation Roadmap
 
-**Status (updated 2026-11-24):** N5.0–N5.6 and N6.0–N6.11 are IMPLEMENTED & MERGED on `main` @ `158ca7ea5181607bdffc824013fa70442a71199b`; N6.12 (Deterministic Multi-Threat Night Encounters) is IMPLEMENTED on `feature/n612-multi-threat-encounters` (see [`N612_IMPLEMENTATION_REPORT.md`](N612_IMPLEMENTATION_REPORT.md)). Stage-3 vessel readiness != Set Sail != voyage != Eldergrove arrival.
+**Status (updated 2026-12-18):** N5.0–N5.6 and N6.0–N6.12 are IMPLEMENTED & MERGED on `main` @ `2d14dd1` (PR #58; see [`N612_IMPLEMENTATION_REPORT.md`](N612_IMPLEMENTATION_REPORT.md)). Stage-3 vessel readiness != Set Sail != voyage != Eldergrove arrival.
 **Base `main` SHA audited:** `287feeb930870f39081740e373b097d81076f58c` (2026-11-20)
 **Owner decisions docket:** [`N5_OWNER_DECISIONS.md`](N5_OWNER_DECISIONS.md)
 **Candidate beat sheet (DRAFT / NON-CANON):** [`../CHAPTER_01_BEAT_SHEET.md`](../CHAPTER_01_BEAT_SHEET.md)

@@ -92,6 +92,7 @@ var threat_archetype: String = "raider"
 var threat_x: float = THREAT_SPAWN_X
 var threat_blocked: bool = false
 var camp_breached: bool = false
+var encounter_was_breached: bool = false
 var player_threatened: bool = false
 var defense_cooldown_remaining: float = 0.0
 var threat_stagger_remaining: float = 0.0
@@ -347,6 +348,7 @@ func start_encounter(day_number: int, forced_class: int = -1, forced_count: int 
 	defense_pulse_visual_remaining = 0.0
 	defense_pulse_count = 0
 	attack_cooldown_remaining = 0.0
+	encounter_was_breached = false
 	_sync_primary_threat_mirrors()
 	encounter_started.emit(active_day, threat_class, threat_archetype)
 	return true
@@ -619,6 +621,7 @@ func tick(delta: float, player_x: float, camp_built: bool) -> void:
 		if is_camp_protection_active(camp_built) and can_penetrate_camp_protection(tc) and is_x_inside_camp_protection(desired_x, camp_built):
 			if not bool(t["breached"]):
 				t["breached"] = true
+				encounter_was_breached = true
 				var prev_int: int = camp_integrity
 				camp_integrity = maxi(0, camp_integrity - BREACH_DAMAGE)
 				threats[i] = t
@@ -654,7 +657,7 @@ func resolve_encounter(survived: bool = true) -> bool:
 		return false
 	var resolved_day: int = active_day
 	_sync_primary_threat_mirrors()
-	var was_breached: bool = camp_breached
+	var was_breached: bool = encounter_was_breached or camp_breached
 	_day_outcomes[resolved_day] = DayOutcome.RESOLVED
 	state = EncounterState.RESOLVED
 	for i: int in range(threats.size()):
@@ -722,6 +725,7 @@ func apply_save_node_states(saved_node_states: Variant, camp_built: bool = false
 	threats.clear()
 	state = EncounterState.IDLE
 	active_day = 0
+	encounter_was_breached = false
 	defense_cooldown_remaining = 0.0
 	defense_pulse_visual_remaining = 0.0
 	defense_pulse_count = 0
