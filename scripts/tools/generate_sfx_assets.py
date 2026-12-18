@@ -14,6 +14,7 @@ Outputs 6 .wav files into assets/audio/:
 - sfx_threat_attack.wav
 - sfx_evade.wav
 - sfx_threat_defeat.wav
+- sfx_ward_pulse.wav
 """
 import argparse
 import math
@@ -94,6 +95,8 @@ def main() -> None:
     threat_attack = gen_tone(0.10, 340.0, 115.0, 0.32, 0.32, "tri")
     evade = gen_tone(0.05, 520.0, 620.0, 0.24, 0.0, "sine") + gen_tone(0.08, 660.0, 780.0, 0.26, 0.0, "sine")
     threat_defeat = gen_tone(0.10, 240.0, 130.0, 0.34, 0.25, "square") + gen_tone(0.14, 130.0, 82.0, 0.30, 0.08, "tri")
+    # N6.17 Ward Pulse activation: short, bright two-stage defensive shimmer.
+    ward_pulse = gen_tone(0.07, 260.0, 520.0, 0.24, 0.08, "tri") + gen_tone(0.11, 660.0, 990.0, 0.22, 0.0, "sine")
 
     outputs = {
         "sfx_coin.wav": coin,
@@ -107,6 +110,7 @@ def main() -> None:
         "sfx_threat_attack.wav": threat_attack,
         "sfx_evade.wav": evade,
         "sfx_threat_defeat.wav": threat_defeat,
+        "sfx_ward_pulse.wav": ward_pulse,
     }
     for fname, samples in outputs.items():
         dst = audio_dir / fname
