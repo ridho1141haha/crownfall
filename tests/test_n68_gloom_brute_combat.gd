@@ -185,7 +185,8 @@ func _process(_delta: float) -> bool:
 		_check(brute_actor_d5 != null and not brute_actor_d5.visible, "Defeated Brute hidden immediately from presentation")
 		_check(eg.get_camp_integrity() == 3, "Defeating Brute before breach prevented First Camp damage (3/3 intact)")
 
-		# Defeat Day 5 companion Ordinary Threat (N6.13 mixed Day 5 schedule) to resolve Day 5
+		# Wait for Ward Pulse stagger (3.0s) on companion Ordinary Threat to expire, then defeat it to resolve Day 5
+		eg._update_night_survival(2.5)
 		for _oh: int in range(2):
 			eg._update_night_survival(0.5)
 			eg.try_attack_threat(surv.threat_x - 32.0, 1)
