@@ -1,7 +1,7 @@
 class_name EldergroveThreatPresenter
 extends Node2D
 
-## N6.5–N6.12: Pixel-art side-view presentation adapter for EldergroveNightSurvival.
+## N6.5–N6.14: Pixel-art side-view presentation adapter for EldergroveNightSurvival.
 ##
 ## Strictly observes authoritative EldergroveNightSurvival state; never decides
 ## spawning, blocking, breaching, or resolution independently.
@@ -38,6 +38,15 @@ const COLOR_ATTACK_HIT: Color = Color(1.0, 0.96, 0.78, 0.95)
 const COLOR_ATTACK_MISS: Color = Color(0.72, 0.76, 0.82, 0.65)
 const COLOR_IMPACT_HIT: Color = Color(1.0, 0.92, 0.72, 1.0)
 const COLOR_IMPACT_DEFEAT: Color = Color(1.0, 0.82, 0.42, 1.0)
+const COLOR_TINT_WINDUP: Color = Color(1.0, 0.78, 0.56, 1.0)
+const COLOR_TELEGRAPH_WARN: Color = Color(1.0, 0.82, 0.24, 1.0)
+const COLOR_TELEGRAPH_IMMINENT: Color = Color(1.0, 0.34, 0.26, 1.0)
+const COLOR_THREAT_STRIKE_HIT: Color = Color(1.0, 0.32, 0.28, 0.95)
+const COLOR_THREAT_STRIKE_MISS: Color = Color(0.68, 0.72, 0.78, 0.65)
+const COLOR_THREAT_HIT_CONFIRM: Color = Color(1.0, 0.36, 0.30, 1.0)
+const THREAT_HIT_CONFIRM_DURATION_SEC: float = 0.20
+const THREAT_STRIKE_CUE_OFFSET_X: float = 18.0
+const THREAT_STRIKE_CUE_Y: float = -20.0
 
 var threat_actor: Node2D = null
 var threat_sprite: Sprite2D = null
@@ -53,6 +62,9 @@ var attack_arc_secondary: ColorRect = null
 var hit_impact_cue: Node2D = null
 var impact_bar_h: ColorRect = null
 var impact_bar_v: ColorRect = null
+var threat_hit_confirm_cue: Node2D = null
+var threat_hit_bar_h: ColorRect = null
+var threat_hit_bar_v: ColorRect = null
 
 var _visual_profiles: Dictionary = {}
 var _threat_slots: Dictionary = {} # threat_id -> slot dict
@@ -64,6 +76,7 @@ var _last_visual_state: String = "hidden"
 var _attack_cue_remaining: float = 0.0
 var _attack_cue_facing: int = 1
 var _impact_cue_remaining: float = 0.0
+var _threat_hit_confirm_remaining: float = 0.0
 var _recoil_remaining: float = 0.0
 var _recoil_dir: int = 1
 var _recoil_target_id: String = ""
@@ -144,12 +157,52 @@ func _create_actor_slot(slot_name: String) -> Dictionary:
 	hp_fill.color = COLOR_HP_FILL
 	actor.add_child(hp_fill)
 
+	var telegraph_cue := Node2D.new()
+	telegraph_cue.name = "TelegraphCue"
+	telegraph_cue.visible = false
+	telegraph_cue.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	telegraph_cue.position = Vector2(0.0, -56.0)
+	actor.add_child(telegraph_cue)
+
+	var tele_bar := ColorRect.new()
+	tele_bar.name = "TelegraphBar"
+	tele_bar.position = Vector2(-2.0, -10.0)
+	tele_bar.size = Vector2(4.0, 8.0)
+	tele_bar.color = COLOR_TELEGRAPH_WARN
+	telegraph_cue.add_child(tele_bar)
+
+	var tele_dot := ColorRect.new()
+	tele_dot.name = "TelegraphDot"
+	tele_dot.position = Vector2(-2.0, 0.0)
+	tele_dot.size = Vector2(4.0, 3.0)
+	tele_dot.color = COLOR_TELEGRAPH_WARN
+	telegraph_cue.add_child(tele_dot)
+
+	var strike_cue := Node2D.new()
+	strike_cue.name = "ThreatStrikeCue"
+	strike_cue.visible = false
+	strike_cue.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	strike_cue.position = Vector2(-THREAT_STRIKE_CUE_OFFSET_X, THREAT_STRIKE_CUE_Y)
+	actor.add_child(strike_cue)
+
+	var strike_bar := ColorRect.new()
+	strike_bar.name = "StrikeBar"
+	strike_bar.position = Vector2(-6.0, -2.0)
+	strike_bar.size = Vector2(12.0, 4.0)
+	strike_bar.color = COLOR_THREAT_STRIKE_MISS
+	strike_cue.add_child(strike_bar)
+
 	return {
 		"actor": actor,
 		"sprite": sprite,
 		"label": lbl,
 		"hp_bg": hp_bg,
 		"hp_fill": hp_fill,
+		"telegraph_cue": telegraph_cue,
+		"telegraph_bar": tele_bar,
+		"telegraph_dot": tele_dot,
+		"strike_cue": strike_cue,
+		"strike_bar": strike_bar,
 		"loaded_archetype": "",
 		"has_valid_texture": false,
 	}
@@ -232,6 +285,27 @@ func _restore_primary_accessors() -> void:
 		impact_bar_v.size = Vector2(2.0, 14.0)
 		impact_bar_v.color = COLOR_IMPACT_HIT
 		hit_impact_cue.add_child(impact_bar_v)
+
+	if threat_hit_confirm_cue == null:
+		threat_hit_confirm_cue = Node2D.new()
+		threat_hit_confirm_cue.name = "ThreatHitConfirmCue"
+		threat_hit_confirm_cue.visible = false
+		threat_hit_confirm_cue.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(threat_hit_confirm_cue)
+
+		threat_hit_bar_h = ColorRect.new()
+		threat_hit_bar_h.name = "ThreatHitBarH"
+		threat_hit_bar_h.position = Vector2(-6.0, -1.0)
+		threat_hit_bar_h.size = Vector2(12.0, 2.0)
+		threat_hit_bar_h.color = COLOR_THREAT_HIT_CONFIRM
+		threat_hit_confirm_cue.add_child(threat_hit_bar_h)
+
+		threat_hit_bar_v = ColorRect.new()
+		threat_hit_bar_v.name = "ThreatHitBarV"
+		threat_hit_bar_v.position = Vector2(-1.0, -6.0)
+		threat_hit_bar_v.size = Vector2(2.0, 12.0)
+		threat_hit_bar_v.color = COLOR_THREAT_HIT_CONFIRM
+		threat_hit_confirm_cue.add_child(threat_hit_bar_v)
 
 
 func _make_ward_post(post_name: String, world_x: float) -> ColorRect:
@@ -331,6 +405,53 @@ func is_impact_cue_visible() -> bool:
 	return hit_impact_cue != null and hit_impact_cue.visible
 
 
+func is_threat_hit_confirm_visible() -> bool:
+	return threat_hit_confirm_cue != null and threat_hit_confirm_cue.visible
+
+
+func is_threat_telegraph_visible(threat_id: String = "") -> bool:
+	if not threat_id.is_empty():
+		if not _threat_slots.has(threat_id):
+			return false
+		var slot: Dictionary = _threat_slots[threat_id] as Dictionary
+		var actor: Node2D = slot.get("actor", null) as Node2D
+		var tele: Node2D = slot.get("telegraph_cue", null) as Node2D
+		return actor != null and actor.visible and tele != null and tele.visible
+	for sid: String in _threat_slots.keys():
+		var slot: Dictionary = _threat_slots[sid] as Dictionary
+		var actor: Node2D = slot.get("actor", null) as Node2D
+		var tele: Node2D = slot.get("telegraph_cue", null) as Node2D
+		if actor != null and actor.visible and tele != null and tele.visible:
+			return true
+	return false
+
+
+func is_threat_strike_cue_visible(threat_id: String = "") -> bool:
+	if not threat_id.is_empty():
+		if not _threat_slots.has(threat_id):
+			return false
+		var slot: Dictionary = _threat_slots[threat_id] as Dictionary
+		var actor: Node2D = slot.get("actor", null) as Node2D
+		var sc: Node2D = slot.get("strike_cue", null) as Node2D
+		return actor != null and actor.visible and sc != null and sc.visible
+	for sid: String in _threat_slots.keys():
+		var slot: Dictionary = _threat_slots[sid] as Dictionary
+		var actor: Node2D = slot.get("actor", null) as Node2D
+		var sc: Node2D = slot.get("strike_cue", null) as Node2D
+		if actor != null and actor.visible and sc != null and sc.visible:
+			return true
+	return false
+
+
+func trigger_threat_attack_result(_threat_x: float, player_x: float, hit_confirmed: bool) -> void:
+	_ensure_nodes()
+	if not hit_confirmed:
+		return
+	_threat_hit_confirm_remaining = THREAT_HIT_CONFIRM_DURATION_SEC
+	threat_hit_confirm_cue.position = Vector2(roundf(player_x), THREAT_STRIKE_CUE_Y)
+	threat_hit_confirm_cue.visible = true
+
+
 func is_brute_hit_feedback_active() -> bool:
 	return _recoil_remaining > 0.0
 
@@ -382,6 +503,10 @@ func _tick_transient_cues(delta: float) -> void:
 		_impact_cue_remaining = maxf(0.0, _impact_cue_remaining - dt)
 	if hit_impact_cue != null:
 		hit_impact_cue.visible = _impact_cue_remaining > 0.0
+	if _threat_hit_confirm_remaining > 0.0:
+		_threat_hit_confirm_remaining = maxf(0.0, _threat_hit_confirm_remaining - dt)
+	if threat_hit_confirm_cue != null:
+		threat_hit_confirm_cue.visible = _threat_hit_confirm_remaining > 0.0
 	if _recoil_remaining > 0.0:
 		_recoil_remaining = maxf(0.0, _recoil_remaining - dt)
 
@@ -396,17 +521,26 @@ func set_threat_hidden() -> void:
 		brute_hp_bg.visible = false
 	if brute_hp_fill != null and is_instance_valid(brute_hp_fill):
 		brute_hp_fill.visible = false
+	if threat_hit_confirm_cue != null and is_instance_valid(threat_hit_confirm_cue):
+		threat_hit_confirm_cue.visible = false
+	_threat_hit_confirm_remaining = 0.0
 	for sid: String in _threat_slots.keys():
 		var slot: Dictionary = _threat_slots[sid] as Dictionary
 		var actor: Node2D = slot.get("actor", null) as Node2D
 		var hp_bg: ColorRect = slot.get("hp_bg", null) as ColorRect
 		var hp_fill: ColorRect = slot.get("hp_fill", null) as ColorRect
+		var tele: Node2D = slot.get("telegraph_cue", null) as Node2D
+		var sc: Node2D = slot.get("strike_cue", null) as Node2D
 		if actor != null and is_instance_valid(actor):
 			actor.visible = false
 		if hp_bg != null and is_instance_valid(hp_bg):
 			hp_bg.visible = false
 		if hp_fill != null and is_instance_valid(hp_fill):
 			hp_fill.visible = false
+		if tele != null and is_instance_valid(tele):
+			tele.visible = false
+		if sc != null and is_instance_valid(sc):
+			sc.visible = false
 	_anim_elapsed = 0.0
 	_last_visual_state = "hidden"
 
@@ -439,6 +573,9 @@ func _apply_archetype_profile_to_slot(slot: Dictionary, archetype: String) -> vo
 	var hp_y: float = -34.0 * maxf(1.0, s.y) - 6.0
 	hp_bg.position.y = hp_y
 	hp_fill.position.y = hp_y
+	var tele: Node2D = slot.get("telegraph_cue", null) as Node2D
+	if tele != null:
+		tele.position = Vector2(0.0, roundf(hp_y - 16.0))
 	slot["loaded_archetype"] = archetype
 
 
@@ -454,6 +591,11 @@ func _get_or_assign_slot(threat_id: String, index: int) -> Dictionary:
 			"label": _base_primary_slot["label"],
 			"hp_bg": _base_primary_slot["hp_bg"],
 			"hp_fill": _base_primary_slot["hp_fill"],
+			"telegraph_cue": _base_primary_slot["telegraph_cue"],
+			"telegraph_bar": _base_primary_slot["telegraph_bar"],
+			"telegraph_dot": _base_primary_slot["telegraph_dot"],
+			"strike_cue": _base_primary_slot["strike_cue"],
+			"strike_bar": _base_primary_slot["strike_bar"],
 			"loaded_archetype": "",
 			"has_valid_texture": false,
 		}
@@ -515,11 +657,20 @@ func sync_from_survival(survival: EldergroveNightSurvival, player_x: float, camp
 		var lbl: Label = slot["label"] as Label
 		var hp_bg: ColorRect = slot["hp_bg"] as ColorRect
 		var hp_fill: ColorRect = slot["hp_fill"] as ColorRect
+		var tele: Node2D = slot.get("telegraph_cue", null) as Node2D
+		var tele_bar: ColorRect = slot.get("telegraph_bar", null) as ColorRect
+		var tele_dot: ColorRect = slot.get("telegraph_dot", null) as ColorRect
+		var sc: Node2D = slot.get("strike_cue", null) as Node2D
+		var strike_bar: ColorRect = slot.get("strike_bar", null) as ColorRect
 
 		if bool(t.get("is_defeated", false)):
 			actor.visible = false
 			hp_bg.visible = false
 			hp_fill.visible = false
+			if tele != null:
+				tele.visible = false
+			if sc != null:
+				sc.visible = false
 			_threat_slots[tid] = slot
 			continue
 
@@ -552,12 +703,22 @@ func sync_from_survival(survival: EldergroveNightSurvival, player_x: float, camp
 			hp_fill.size.x = roundf(HP_BAR_WIDTH * ratio)
 			display_name = "%s [%d/%d]" % [display_name, cur_hp, max_hp]
 
+		var atk_state: int = int(t.get("attack_state", EldergroveNightSurvival.ThreatAttackState.APPROACH))
+		var is_windup: bool = atk_state == EldergroveNightSurvival.ThreatAttackState.WINDUP
+		var cue_rem: float = float(t.get("attack_cue_remaining", 0.0))
+		var last_hit: bool = bool(t.get("last_attack_hit", false))
+
 		var slot_state: String = "approaching"
 		if float(t.get("stagger_remaining", 0.0)) > 0.0:
 			slot_state = "staggered"
 			sprite.modulate = base_mod * COLOR_TINT_STAGGERED
 			sprite.frame = mini(frame_count - 1, 1)
 			lbl.text = "%s — Staggered" % display_name
+		elif is_windup:
+			slot_state = "windup"
+			sprite.modulate = base_mod * COLOR_TINT_WINDUP
+			sprite.frame = mini(frame_count - 1, 2)
+			lbl.text = "%s — WINDUP!" % display_name
 		elif bool(t.get("breached", false)):
 			slot_state = "breached"
 			sprite.modulate = COLOR_TINT_BREACHED
@@ -573,6 +734,25 @@ func sync_from_survival(survival: EldergroveNightSurvival, player_x: float, camp
 			sprite.modulate = base_mod
 			sprite.frame = int(floor(_anim_elapsed * WALK_FPS)) % frame_count
 			lbl.text = display_name
+
+		if tele != null:
+			var show_tele: bool = is_windup and float(t.get("stagger_remaining", 0.0)) <= 0.0
+			tele.visible = show_tele
+			if show_tele and tele_bar != null and tele_dot != null:
+				var atk_timer: float = float(t.get("attack_timer", 0.0))
+				var tc_col: Color = COLOR_TELEGRAPH_IMMINENT if atk_timer <= (EldergroveNightSurvival.THREAT_ATTACK_WINDUP_SEC * 0.45) else COLOR_TELEGRAPH_WARN
+				tele_bar.color = tc_col
+				tele_dot.color = tc_col
+
+		if sc != null:
+			var is_attack_state: bool = atk_state == EldergroveNightSurvival.ThreatAttackState.ATTACK
+			var show_sc: bool = (is_attack_state or cue_rem > 0.0) and float(t.get("stagger_remaining", 0.0)) <= 0.0
+			sc.visible = show_sc
+			if show_sc:
+				var face_sign: float = 1.0 if moving_right else -1.0
+				sc.position = Vector2(roundf(face_sign * THREAT_STRIKE_CUE_OFFSET_X), THREAT_STRIKE_CUE_Y)
+				if strike_bar != null:
+					strike_bar.color = COLOR_THREAT_STRIKE_HIT if last_hit else COLOR_THREAT_STRIKE_MISS
 
 		if float(t.get("hit_flash_remaining", 0.0)) > 0.0:
 			sprite.modulate = COLOR_TINT_HIT_FLASH

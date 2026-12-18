@@ -1154,9 +1154,28 @@ func _connect_night_survival_signals() -> void:
 	night_survival.threat_blocked_by_camp.connect(_on_night_threat_blocked)
 	night_survival.camp_protection_breached.connect(_on_camp_protection_breached)
 	night_survival.encounter_resolved.connect(_on_night_encounter_resolved)
+	night_survival.threat_attack_windup_started.connect(_on_threat_attack_windup_started)
+	night_survival.threat_attack_executed.connect(_on_threat_attack_executed)
 	night_survival.player_hit_by_threat.connect(_on_player_hit_by_threat)
 	night_survival.player_overwhelmed.connect(_on_player_overwhelmed)
 	_survival_signals_connected = true
+
+
+func _on_threat_attack_windup_started(_day_number: int, _threat_id: String, archetype: String, _threat_x: float) -> void:
+	var target_name: String = "Gloom Brute" if archetype == "brute" else "Night Raider"
+	_set_feedback("%s is winding up an attack — step back!" % target_name)
+
+
+func _on_threat_attack_executed(_day_number: int, _threat_id: String, archetype: String, threat_x: float, outcome: int) -> void:
+	var px: float = player.global_position.x if (player != null and is_instance_valid(player)) else PLAYER_SPAWN_X
+	var hit_confirmed: bool = outcome == EldergroveNightSurvival.ThreatAttackOutcome.HIT
+	if threat_presenter != null and is_instance_valid(threat_presenter):
+		threat_presenter.trigger_threat_attack_result(threat_x, px, hit_confirmed)
+	var target_name: String = "Gloom Brute" if archetype == "brute" else "Night Raider"
+	if outcome == EldergroveNightSurvival.ThreatAttackOutcome.EVADED:
+		_set_feedback("Evaded %s's attack!" % target_name)
+	elif outcome == EldergroveNightSurvival.ThreatAttackOutcome.BLOCKED_BY_INVULNERABILITY:
+		_set_feedback("%s's attack deflected (invulnerable)." % target_name)
 
 
 func _on_night_threat_blocked(_day_number: int, _threat_x: float) -> void:
