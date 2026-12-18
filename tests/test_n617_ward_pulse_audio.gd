@@ -123,7 +123,7 @@ func _process(_delta: float) -> bool:
 		var no_wood: Dictionary = eg.try_activate_camp_defense(EldergroveForestArrival.CAMP_SITE_X)
 		_check(not bool(no_wood.get("ok", false)) and bool(no_wood.get("insufficient_resources", false)), "Ward Pulse is rejected without its required Wood")
 		_check(fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_WARD_PULSE) == 0, "Insufficient-resource rejection produces no Ward Pulse audio")
-		eg.ledger.add_resource(&"wood", 8)
+		eg.ledger.try_add(&"wood", 8)
 
 		# Only camp_defense_activated (emitted after the successful transaction) may play the cue.
 		fx.reset_sfx_telemetry()
