@@ -173,6 +173,7 @@ func _ready() -> void:
 	_wire_gameplay_connections()
 	_wire_clock_connections()
 	_apply_phase_visuals()
+	_sync_ambient_to_current_phase(true)
 	_refresh_clock_hud()
 	if pause_menu != null:
 		pause_menu.bind_session(self)
@@ -856,6 +857,7 @@ func _hydrate_gameplay_from_payload(payload: Dictionary, restore_player_position
 	if time_manager != null and is_instance_valid(time_manager):
 		if time_manager.apply_save_dict(payload, true):
 			_last_sunrise_completed_day = maxi(0, time_manager.current_day - 1)
+			_sync_ambient_to_current_phase(true)
 	if payload.has("resources") and typeof(payload["resources"]) == TYPE_DICTIONARY:
 		ledger.set_balances_from_dict(payload["resources"] as Dictionary)
 	if payload.has("progression_flags") and typeof(payload["progression_flags"]) == TYPE_DICTIONARY:
@@ -1183,17 +1185,28 @@ func _on_toggle_fast_clock() -> void:
 
 func _on_daylight_started(_day_number: int) -> void:
 	_apply_phase_visuals()
+	_sync_ambient_to_current_phase(false)
 	_refresh_clock_hud()
 
 
 func _on_sunset_started(_day_number: int) -> void:
 	_apply_phase_visuals()
+	_sync_ambient_to_current_phase(false)
 	_refresh_clock_hud()
 
 
 func _on_night_started(_day_number: int) -> void:
 	_apply_phase_visuals()
+	_sync_ambient_to_current_phase(false)
 	_refresh_clock_hud()
+
+
+func _sync_ambient_to_current_phase(immediate: bool = false) -> void:
+	if ambient_player == null or not is_instance_valid(ambient_player):
+		return
+	if time_manager == null or not is_instance_valid(time_manager):
+		return
+	ambient_player.set_ambient_phase(time_manager.current_phase, immediate)
 
 
 func _on_renewable_nodes_refreshed(refreshed_ids: Array[String]) -> void:

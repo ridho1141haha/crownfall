@@ -21,9 +21,9 @@ This repository contains a runnable Godot 4 project (`project.godot`), playable 
 ### Latest Development Progress
 
 - **N5 — Chapter I progression:** N5.0–N5.6 implemented and merged. This includes the narrative integration boundary, first foothold and first-night beats, optional Scientist/research beats, vessel readiness, voyage handoff, and island-aware Continue.
-- **N6 — Eldergrove gameplay and presentation:** N6.0–N6.18 implemented and merged. Recent work includes multi-threat combat, First Camp defense, player dodge/evasion, combat and Ward Pulse audio feedback, and a procedural ambient forest soundscape.
+- **N6 — Eldergrove gameplay and presentation:** N6.0–N6.18 implemented and merged; **N6.19 — Dynamic Eldergrove Ambient Soundscape** implemented and under PR review. Recent work includes multi-threat combat, First Camp defense, player dodge/evasion, combat and Ward Pulse audio feedback, and a phase-aware procedural ambient forest soundscape.
 - **Latest merged milestone:** **N6.18 — Eldergrove Ambient Forest Soundscape** (PR #65). The dedicated `AmbientPlayer` is isolated from combat `SFXPlayer`, follows SceneTree pause/resume, and releases its playback reference on scene teardown.
-- **Next planned milestone:** **N6.19 — Dynamic Eldergrove Ambient Soundscape**, introducing phase-aware Daylight/Sunset/Night ambience with event-driven TimeManager integration and smooth transitions. This is planned work, not yet implemented.
+- **Current milestone in review:** **N6.19 — Dynamic Eldergrove Ambient Soundscape** (`feature/n619-dynamic-eldergrove-ambient`), adding Daylight/Sunset/Night ambient profiles, event-driven `TimeManager` signal integration, smooth non-restarting parameter transitions, and silent Continue restoration synchronization.
 - **Save compatibility:** Recent N5/N6 milestones preserve `SaveManager` schema v2.
 
 The original **P0 Vertical Slice (M0–M8)** remains implemented on Forgotten Shore: player movement, deterministic world clock, atomic Gold/Wood/Stone kingdom ledger, multi-plot Wooden Wall construction/repair, Villager recruitment and Builder priority/safety AI, nighttime Greedling survival encounter, and local save/load with backup recovery.
@@ -91,6 +91,7 @@ N5/N6 are the subsequent narrative, island-progression, gameplay, and presentati
 - **[Changelog (`docs/CHANGELOG.md`)](docs/CHANGELOG.md):** Factual record of implemented and verified repository changes.
 - **[N5 Chapter I Implementation Roadmap (`docs/narrative/N5_IMPLEMENTATION_ROADMAP.md`)](docs/narrative/N5_IMPLEMENTATION_ROADMAP.md):** Chapter I narrative integration and island progression slices.
 - **[N6.18 Implementation Report](docs/narrative/N618_IMPLEMENTATION_REPORT.md):** Ambient forest soundscape architecture, lifecycle, and regression coverage.
+- **[N6.19 Implementation Report](docs/narrative/N619_IMPLEMENTATION_REPORT.md):** Dynamic Daylight/Sunset/Night ambient profiles, smooth transitions, and Continue restoration synchronization.
 - **[Project Roadmap & Backlog (`docs/ROADMAP.md`)](docs/ROADMAP.md):** Planned and unimplemented ideas only.
 - **[Revised Project Baseline (`docs/REVISED_PROJECT_BASELINE.md`)](docs/REVISED_PROJECT_BASELINE.md):** Cross-project authority for scope, priorities, and milestone gates.
 - **[Product Requirements Document (`docs/PRD.md`)](docs/PRD.md):** Product scope, requirement IDs, and acceptance criteria.

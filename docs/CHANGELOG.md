@@ -7,6 +7,16 @@ This changelog records repository changes that actually occurred. Planned featur
 
 ---
 
+## [2026-12-18] N6.19: Dynamic Eldergrove Ambient Soundscape
+
+**Type:** Eldergrove dynamic ambient audio presentation milestone slice (N6.19)
+**Branch:** `feature/n619-dynamic-eldergrove-ambient`
+
+- Extended `scripts/world/EldergroveAmbientPlayer.gd` with distinct procedural Daylight, Sunset, and Night atmospheric profiles (`PHASE_PROFILES`), safe invalid-phase handling, smooth exponential parameter transitions (`advance_transition(delta)`), and allocation-free per-block linear sample ramping without restarting continuous playback.
+- Connected `EldergroveForestArrival.gd` `TimeManager` phase handlers (`_on_daylight_started`, `_on_sunset_started`, `_on_night_started`) to update ambient targets event-driven with zero per-frame polling.
+- Fixed Continue save restoration synchronization by directly syncing `ambient_player` to `time_manager.current_phase` (immediate mode) inside `_hydrate_gameplay_from_payload()` after silent `time_manager.apply_save_dict(payload, true)` and on initial scene setup, preventing unintended Daylight fades when restoring Sunset or Night saves.
+- Added `tests/test_n619_dynamic_eldergrove_ambient.gd` (62 checks) and registered it in `tests/run_all.sh` and `.github/workflows/godot-ci.yml`, plus `docs/narrative/N619_IMPLEMENTATION_REPORT.md`. `SaveManager` schema remains v2.
+
 ## [2026-12-18] N6.18: Eldergrove Ambient Forest Soundscape
 
 **Type:** Eldergrove ambient audio presentation milestone slice (N6.18)
