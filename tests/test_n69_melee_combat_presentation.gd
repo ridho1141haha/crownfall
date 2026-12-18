@@ -162,10 +162,17 @@ func _process(_delta: float) -> bool:
 		_check(bool(res_hit2.get("ok", false)) and surv.threat_hp == 1 and is_equal_approx(pres.brute_hp_fill.size.x, roundf(EldergroveThreatPresenter.HP_BAR_WIDTH * (1.0 / 3.0))), "Second hit updates HP bar to 1/3")
 		eg._update_night_survival(0.5)
 		var res_hit3: Dictionary = eg.try_attack_threat(surv.threat_x - 32.0, 1)
-		_check(bool(res_hit3.get("ok", false)) and bool(res_hit3.get("defeated", false)) and surv.threat_hp == 0, "Third hit defeats Brute cleanly")
-		_check(_defeat_signals == 1 and _resolved_signals == 1 and not pres.is_threat_visible() and pres.is_impact_cue_visible(), "Defeat resolves once, hides Brute, and shows killing-blow impact cue")
+		_check(bool(res_hit3.get("ok", false)) and bool(res_hit3.get("defeated", false)) and int(res_hit3.get("remaining_hp", -1)) == 0, "Third hit defeats Brute cleanly")
+		var brute_actor_d5: Node2D = pres.get_threat_actor_by_id("day_5_brute_1")
+		_check(_defeat_signals == 1 and brute_actor_d5 != null and not brute_actor_d5.visible and pres.is_impact_cue_visible(), "Defeat hides Brute and shows killing-blow impact cue")
 		eg._update_night_survival(0.25)
 		_check(not pres.is_impact_cue_visible() and not pres.is_attack_cue_visible(), "Post-defeat impact and attack cues expire cleanly")
+		# Defeat Day 5 companion Ordinary Threat (N6.13 mixed schedule) after Ward Pulse stagger expires
+		eg._update_night_survival(3.1)
+		for _oh: int in range(2):
+			eg._update_night_survival(0.5)
+			eg.try_attack_threat(surv.threat_x - 32.0, 1)
+		_check(_resolved_signals == 1 and not pres.is_threat_visible(), "Day 5 resolves once and hides all threats after companion is defeated")
 
 		# Save defeated Day 5 state for Continue no-replay verification
 		_check(eg.save_game_state(SAVE_DEFEATED), "Saved defeated Day 5 state under SaveManager schema v2")

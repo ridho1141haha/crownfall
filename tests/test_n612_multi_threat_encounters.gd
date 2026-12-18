@@ -64,7 +64,7 @@ func _process(_delta: float) -> bool:
 		_check(EldergroveNightSurvival.get_scheduled_threat_count(2) == 1 and EldergroveNightSurvival.get_scheduled_threat_class(2) == EldergroveNightSurvival.ThreatClass.ORDINARY, "Day 2 schedule is single Ordinary Threat")
 		_check(EldergroveNightSurvival.get_scheduled_threat_count(3) == 2 and EldergroveNightSurvival.get_scheduled_threat_class(3) == EldergroveNightSurvival.ThreatClass.ORDINARY, "Day 3 schedule is two simultaneous Ordinary Threats")
 		_check(EldergroveNightSurvival.get_scheduled_threat_count(4) == 2 and EldergroveNightSurvival.get_scheduled_threat_class(4) == EldergroveNightSurvival.ThreatClass.ORDINARY, "Day 4 schedule is two simultaneous Ordinary Threats")
-		_check(EldergroveNightSurvival.get_scheduled_threat_count(5) == 1 and EldergroveNightSurvival.get_scheduled_threat_class(5) == EldergroveNightSurvival.ThreatClass.BREACH_CAPABLE, "Day 5 schedule is single Gloom Brute")
+		_check(EldergroveNightSurvival.get_scheduled_threat_count(5) == 2 and EldergroveNightSurvival.get_scheduled_threat_class(5) == EldergroveNightSurvival.ThreatClass.BREACH_CAPABLE, "Day 5 schedule is mixed Gloom Brute + Ordinary Threat")
 		_check(EldergroveNightSurvival.get_scheduled_threat_count(6) == 1 and EldergroveNightSurvival.get_scheduled_threat_class(6) == EldergroveNightSurvival.ThreatClass.ORDINARY, "Day 6 schedule returns to single Ordinary Threat")
 
 		Engine.set_meta("crownfall_load_on_start", false)
@@ -222,17 +222,17 @@ func _process(_delta: float) -> bool:
 		# 4. Day 5 Breach-Capable Gloom Brute: breaches once (-1 integrity), repair [F] works, and defeating Brute preserves breach history on encounter_resolved
 		eg.time_manager.advance_time(eg.time_manager.get_current_phase_duration() - eg.time_manager.phase_elapsed + eg.time_manager.sunset_duration + EldergroveNightSurvival.ENCOUNTER_START_OFFSET_SEC)
 		eg._update_night_survival(0.1)
-		_check(surv.get_total_threat_count() == 1 and surv.threat_class == EldergroveNightSurvival.ThreatClass.BREACH_CAPABLE, "Day 5 spawns single Gloom Brute")
-		_check(is_instance_valid(pres.threat_actor) and pres.get_visible_threat_count() == 1 and not surv.get_status_text().contains(" :"), "Day 5 single-threat reuses primary slot cleanly and formats status text without stray space")
+		_check(surv.get_total_threat_count() == 2 and surv.threat_class == EldergroveNightSurvival.ThreatClass.BREACH_CAPABLE, "Day 5 spawns mixed Gloom Brute + Ordinary Threat")
+		_check(is_instance_valid(pres.threat_actor) and pres.get_visible_threat_count() == 2 and not surv.get_status_text().contains(" :"), "Day 5 mixed encounter reuses primary slot cleanly and formats status text without stray space")
 		for _i: int in range(30):
 			eg._update_night_survival(0.5)
 		_check(surv.camp_breached and surv.encounter_was_breached and eg.get_camp_integrity() == 2, "Gloom Brute breaches once and damages First Camp (3 -> 2)")
 		var res_rep: Dictionary = eg.try_repair_first_camp(EldergroveForestArrival.CAMP_SITE_X, true)
 		_check(bool(res_rep.get("ok", false)) and eg.get_camp_integrity() == 3 and eg.ledger.get_amount(&"wood") == 0, "Camp repair [F] restores 2 -> 3 for 2 Wood")
-		for _h: int in range(3):
+		for _h: int in range(5):
 			eg._update_night_survival(0.5)
-			eg.try_attack_threat(float(surv.threats[0]["x"]) - 16.0, 1)
-		_check(surv.is_threat_defeated() and not surv.is_encounter_active() and _resolved_signals == 3 and surv.is_day_resolved(5), "Defeating breaching Gloom Brute resolves Day 5 encounter")
+			eg.try_attack_threat(surv.threat_x - 16.0, 1)
+		_check(surv.is_threat_defeated() and not surv.is_encounter_active() and _resolved_signals == 3 and surv.is_day_resolved(5), "Defeating breaching Gloom Brute and companion resolves Day 5 encounter")
 		_check(not surv.camp_breached and surv.encounter_was_breached and _last_resolved_breached, "encounter_resolved preserves camp_breached == true after breaching Brute is defeated")
 
 		_check(eg.save_game_state(SAVE_RESOLVED), "Saved Day 5 resolved state under SaveManager schema v2")

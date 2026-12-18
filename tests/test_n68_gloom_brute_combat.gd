@@ -180,17 +180,24 @@ func _process(_delta: float) -> bool:
 
 		eg._update_night_survival(0.5)
 		var res_hit3: Dictionary = eg.try_attack_threat(surv.threat_x - 32.0, 1)
-		_check(bool(res_hit3.get("ok", false)) and surv.threat_hp == 0 and bool(res_hit3.get("defeated", false)), "Third hit defeats Gloom Brute (HP 0/3, non-negative)")
-		_check(_defeat_signals == 1 and _resolved_signals == 2 and surv.is_day_resolved(5), "Defeat emitted once and resolved Day 5 encounter once")
-		_check(not surv.is_encounter_active() and not pres.is_threat_visible() and not pres.is_hp_bar_visible(), "Defeated Brute hidden immediately from presentation")
+		_check(bool(res_hit3.get("ok", false)) and int(res_hit3.get("remaining_hp", -1)) == 0 and bool(res_hit3.get("defeated", false)), "Third hit defeats Gloom Brute (HP 0/3, non-negative)")
+		var brute_actor_d5: Node2D = pres.get_threat_actor_by_id("day_5_brute_1")
+		_check(brute_actor_d5 != null and not brute_actor_d5.visible, "Defeated Brute hidden immediately from presentation")
 		_check(eg.get_camp_integrity() == 3, "Defeating Brute before breach prevented First Camp damage (3/3 intact)")
+
+		# Defeat Day 5 companion Ordinary Threat (N6.13 mixed Day 5 schedule) to resolve Day 5
+		for _oh: int in range(2):
+			eg._update_night_survival(0.5)
+			eg.try_attack_threat(surv.threat_x - 32.0, 1)
+		_check(_defeat_signals == 2 and _resolved_signals == 2 and surv.is_day_resolved(5), "Defeat emitted per threat and resolved Day 5 encounter once")
+		_check(not surv.is_encounter_active() and not pres.is_threat_visible() and not pres.is_hp_bar_visible(), "All defeated threats hidden immediately from presentation")
 
 		# Defeated Brute cannot move, breach, be attacked again, or be affected by Ward Pulse
 		var dead_x: float = surv.threat_x
 		surv.tick(2.0, EldergroveForestArrival.CAMP_SITE_X, true)
 		_check(is_equal_approx(surv.threat_x, dead_x) and eg.get_camp_integrity() == 3, "Defeated Brute cannot move or breach First Camp")
 		var res_dead_atk: Dictionary = eg.try_attack_threat(dead_x - 20.0, 1)
-		_check(not bool(res_dead_atk.get("ok", true)) and surv.threat_hp == 0 and _defeat_signals == 1, "Defeated Brute cannot be attacked again")
+		_check(not bool(res_dead_atk.get("ok", true)) and surv.threat_hp == 0 and _defeat_signals == 2, "Defeated Brute cannot be attacked again")
 
 		# Save defeated Day 5 state for Continue check later, then advance to Day 6 Sunrise -> NO double resolution
 		_check(eg.save_game_state(SAVE_DEFEATED), "Saved defeated Day 5 Night state under SaveManager schema v2")
@@ -206,7 +213,7 @@ func _process(_delta: float) -> bool:
 		for _h: int in range(3):
 			surv.tick(0.5, EldergroveForestArrival.CAMP_SITE_X, true)
 			eg.try_attack_threat(surv.threat_x - 20.0, 1)
-		_check(surv.is_threat_defeated() and _defeat_signals == 2 and eg.get_camp_integrity() == 2, "Defeating Brute after breach does NOT reverse N6.7 camp damage (stays 2/3)")
+		_check(surv.is_threat_defeated() and _defeat_signals == 3 and eg.get_camp_integrity() == 2, "Defeating Brute after breach does NOT reverse N6.7 camp damage (stays 2/3)")
 		var res_rep: Dictionary = eg.try_repair_first_camp(EldergroveForestArrival.CAMP_SITE_X, true)
 		_check(bool(res_rep.get("ok", false)) and eg.get_camp_integrity() == 3 and eg.ledger.get_amount(&"wood") == 2, "N6.7 repair still restores integrity (2 -> 3) for 2 Wood")
 
