@@ -11,42 +11,43 @@ const BUFFER_LENGTH_SEC: float = 0.5
 const MAX_FRAMES_PER_PROCESS: int = 1024
 const TRANSITION_SPEED: float = 1.6
 const TRANSITION_EPSILON: float = 0.00005
+const WIND_LOWCUT_ALPHA: float = 0.032
 
 const PHASE_PROFILES: Dictionary = {
 	TimeManager.Phase.DAYLIGHT: {
-		"low_freq": 62.0,
-		"mid_freq": 96.0,
-		"high_freq": 144.0,
-		"low_gain": 0.020,
-		"mid_gain": 0.014,
-		"high_gain": 0.009,
-		"wind_gain": 0.016,
-		"wind_smoothing": 0.015,
-		"breath_rate": 0.075,
+		"low_freq": 130.81,
+		"mid_freq": 196.00,
+		"high_freq": 329.63,
+		"low_gain": 0.056,
+		"mid_gain": 0.044,
+		"high_gain": 0.030,
+		"wind_gain": 0.130,
+		"wind_smoothing": 0.22,
+		"breath_rate": 0.11,
 		"master_gain": 1.0,
 	},
 	TimeManager.Phase.SUNSET: {
-		"low_freq": 55.0,
-		"mid_freq": 84.0,
-		"high_freq": 124.0,
-		"low_gain": 0.024,
-		"mid_gain": 0.011,
-		"high_gain": 0.005,
-		"wind_gain": 0.023,
-		"wind_smoothing": 0.011,
-		"breath_rate": 0.062,
+		"low_freq": 110.00,
+		"mid_freq": 164.81,
+		"high_freq": 246.94,
+		"low_gain": 0.068,
+		"mid_gain": 0.036,
+		"high_gain": 0.018,
+		"wind_gain": 0.195,
+		"wind_smoothing": 0.15,
+		"breath_rate": 0.085,
 		"master_gain": 0.96,
 	},
 	TimeManager.Phase.NIGHT: {
-		"low_freq": 46.0,
-		"mid_freq": 69.0,
-		"high_freq": 102.0,
-		"low_gain": 0.032,
-		"mid_gain": 0.009,
-		"high_gain": 0.0025,
-		"wind_gain": 0.013,
-		"wind_smoothing": 0.0065,
-		"breath_rate": 0.048,
+		"low_freq": 82.41,
+		"mid_freq": 123.47,
+		"high_freq": 185.00,
+		"low_gain": 0.092,
+		"mid_gain": 0.048,
+		"high_gain": 0.009,
+		"wind_gain": 0.105,
+		"wind_smoothing": 0.085,
+		"breath_rate": 0.055,
 		"master_gain": 0.94,
 	},
 }
@@ -56,32 +57,33 @@ var _phase_mid: float = 0.0
 var _phase_high: float = 0.0
 var _phase_breath: float = 0.0
 var _wind_noise: float = 0.0
+var _wind_lowcut: float = 0.0
 var _generator_playback: AudioStreamGeneratorPlayback = null
 var _frame_buffer: PackedVector2Array = PackedVector2Array()
 var _started: bool = false
 var _play_start_count: int = 0
 var _target_phase: int = TimeManager.Phase.DAYLIGHT
 
-var _cur_low_freq: float = 62.0
-var _cur_mid_freq: float = 96.0
-var _cur_high_freq: float = 144.0
-var _cur_low_gain: float = 0.020
-var _cur_mid_gain: float = 0.014
-var _cur_high_gain: float = 0.009
-var _cur_wind_gain: float = 0.016
-var _cur_wind_smoothing: float = 0.015
-var _cur_breath_rate: float = 0.075
+var _cur_low_freq: float = 130.81
+var _cur_mid_freq: float = 196.00
+var _cur_high_freq: float = 329.63
+var _cur_low_gain: float = 0.056
+var _cur_mid_gain: float = 0.044
+var _cur_high_gain: float = 0.030
+var _cur_wind_gain: float = 0.130
+var _cur_wind_smoothing: float = 0.22
+var _cur_breath_rate: float = 0.11
 var _cur_master_gain: float = 1.0
 
-var _tgt_low_freq: float = 62.0
-var _tgt_mid_freq: float = 96.0
-var _tgt_high_freq: float = 144.0
-var _tgt_low_gain: float = 0.020
-var _tgt_mid_gain: float = 0.014
-var _tgt_high_gain: float = 0.009
-var _tgt_wind_gain: float = 0.016
-var _tgt_wind_smoothing: float = 0.015
-var _tgt_breath_rate: float = 0.075
+var _tgt_low_freq: float = 130.81
+var _tgt_mid_freq: float = 196.00
+var _tgt_high_freq: float = 329.63
+var _tgt_low_gain: float = 0.056
+var _tgt_mid_gain: float = 0.044
+var _tgt_high_gain: float = 0.030
+var _tgt_wind_gain: float = 0.130
+var _tgt_wind_smoothing: float = 0.22
+var _tgt_breath_rate: float = 0.11
 var _tgt_master_gain: float = 1.0
 
 
@@ -102,7 +104,7 @@ func _ready() -> void:
 	generator.mix_rate = MIX_RATE
 	generator.buffer_length = BUFFER_LENGTH_SEC
 	stream = generator
-	volume_db = -4.0
+	volume_db = 0.0
 	play()
 	_play_start_count += 1
 	_generator_playback = get_stream_playback() as AudioStreamGeneratorPlayback
@@ -228,10 +230,12 @@ func _process(delta: float) -> void:
 		_phase_mid = fposmod(_phase_mid + mid_freq * TAU_OVER_MIX_RATE, TAU)
 		_phase_high = fposmod(_phase_high + high_freq * TAU_OVER_MIX_RATE, TAU)
 		_phase_breath = fposmod(_phase_breath + breath_rate * TAU_OVER_MIX_RATE, TAU)
-		var breath: float = 0.72 + 0.28 * sin(_phase_breath)
+		var breath: float = 0.76 + 0.24 * sin(_phase_breath)
 		_wind_noise = lerpf(_wind_noise, randf_range(-1.0, 1.0), wind_smoothing)
+		_wind_lowcut = lerpf(_wind_lowcut, _wind_noise, WIND_LOWCUT_ALPHA)
+		var breeze: float = _wind_noise - _wind_lowcut
 		var drone: float = sin(_phase_low) * low_gain + sin(_phase_mid) * mid_gain + sin(_phase_high) * high_gain
-		var sample: float = (drone + _wind_noise * wind_gain) * breath * master_gain
+		var sample: float = clampf((drone + breeze * wind_gain) * breath * master_gain, -1.0, 1.0)
 		_frame_buffer[i] = Vector2(sample, sample)
 	_generator_playback.push_buffer(_frame_buffer)
 

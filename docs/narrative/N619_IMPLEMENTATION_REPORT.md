@@ -18,16 +18,16 @@
 
 | Parameter | `TimeManager.Phase.DAYLIGHT` | `TimeManager.Phase.SUNSET` | `TimeManager.Phase.NIGHT` | Musical / Atmospheric Role |
 | --- | --- | --- | --- | --- |
-| `low_freq` (Hz) | `62.0` | `55.0` | `46.0` | Deepens progressively into night |
-| `mid_freq` (Hz) | `96.0` | `84.0` | `69.0` | Mid harmonic warmth to dark fifth |
-| `high_freq` (Hz) | `144.0` | `124.0` | `102.0` | Upper airy shimmer recedes at night |
-| `low_gain` | `0.020` | `0.024` | `0.032` | Subtle daylight drone -> deeper night drone |
-| `mid_gain` | `0.014` | `0.011` | `0.009` | Increasingly subdued mid presence |
-| `high_gain` | `0.009` | `0.005` | `0.0025` | Open daylight air -> dark, non-harsh night |
-| `wind_gain` | `0.016` | `0.023` | `0.013` | Soft daylight -> slightly stronger sunset breeze -> subdued night |
-| `wind_smoothing` | `0.015` | `0.011` | `0.0065` | Progressive low-pass darkening of noise filter |
-| `breath_rate` (Hz) | `0.075` | `0.062` | `0.048` | Slower, more mysterious nocturnal swell |
-| `master_gain` | `1.00` | `0.96` | `0.94` | Restrained overall level (no loudness creep) |
+| `low_freq` (Hz) | `130.81` (C3) | `110.00` (A2) | `82.41` (E2) | Deepens progressively into night while remaining audible on laptop speakers |
+| `mid_freq` (Hz) | `196.00` (G3) | `164.81` (E3) | `123.47` (B2) | Warm open fifth -> hollow nocturnal fifth |
+| `high_freq` (Hz) | `329.63` (E4) | `246.94` (B3) | `185.00` (F#3) | Open woodland shimmer recedes into dark night |
+| `low_gain` | `0.056` | `0.068` | `0.092` | Subtle daylight drone -> deeper night drone |
+| `mid_gain` | `0.044` | `0.036` | `0.048` | Balanced audible mid body across phases |
+| `high_gain` | `0.030` | `0.018` | `0.009` | Open daylight air -> dark, non-harsh night |
+| `wind_gain` | `0.130` | `0.195` | `0.105` | Soft daylight -> slightly stronger sunset breeze -> subdued night |
+| `wind_smoothing` | `0.22` | `0.15` | `0.085` | Band-passed breeze (`_wind_noise - _wind_lowcut`) darkening toward night |
+| `breath_rate` (Hz) | `0.11` | `0.085` | `0.055` | Slower, more mysterious nocturnal swell |
+| `master_gain` | `1.00` | `0.96` | `0.94` | Restrained overall level (~`-24` to `-26.5 dBFS` RMS, well below combat SFX) |
 
 - Unknown/invalid phase inputs passed to `set_ambient_phase(phase)` return `false` safely without modifying active or target parameters.
 
