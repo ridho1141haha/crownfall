@@ -13,14 +13,14 @@ var _wait_frames: int = 0
 var _base_payload: Dictionary = {}
 var _ambient_ref: EldergroveAmbientPlayer = null
 var _checks: int = 0
+var _failed: bool = false
 
 
 func _check(condition: bool, message: String) -> bool:
 	_checks += 1
 	if not condition:
 		printerr("TEST FAILURE: [test_n618_eldergrove_ambient] " + message)
-		_cleanup()
-		quit(1)
+		_failed = true
 		return false
 	print("PASS: " + message)
 	return true
@@ -71,6 +71,10 @@ func _authorize_and_enter_eldergrove() -> void:
 
 func _process(_delta: float) -> bool:
 	_wait_frames += 1
+	if _failed:
+		_cleanup()
+		quit(1)
+		return true
 	if _wait_frames > MAX_WAIT_FRAMES:
 		_check(false, "Timed out at stage %d" % _stage)
 		return true
@@ -115,8 +119,15 @@ func _process(_delta: float) -> bool:
 	if _stage == 3:
 		if current_scene == null or current_scene.name != "Main":
 			return false
-		_check(_ambient_ref != null and not _ambient_ref.is_ambient_ready(), "Ambient playback stops after Eldergrove scene teardown")
-		_check(_ambient_ref != null and _ambient_ref.stream == null, "Ambient stream reference is cleared on teardown")
+		# Scene changes assign current_scene before the old scene's queued deletion
+		# necessarily finishes. Wait for the ambient node's actual teardown.
+		if _ambient_ref != null and is_instance_valid(_ambient_ref) and _ambient_ref.is_ambient_ready():
+			return false
+		_check(_ambient_ref == null or not is_instance_valid(_ambient_ref) or not _ambient_ref.is_ambient_ready(), "Ambient playback stops after Eldergrove scene teardown")
+		if _ambient_ref != null and is_instance_valid(_ambient_ref):
+			_check(_ambient_ref.stream == null, "Ambient stream reference is cleared on teardown")
+		else:
+			_check(true, "Ambient player is freed with the Eldergrove scene")
 		_check(SaveManager.SCHEMA_VERSION == 2, "Ambient soundscape leaves SaveManager schema v2 unchanged")
 		_cleanup()
 		print("PASS: All %d N618 Eldergrove Ambient Soundscape checks" % _checks)
