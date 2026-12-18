@@ -15,6 +15,7 @@ var _wait_frames: int = 0
 var _base_payload: Dictionary = {}
 var _defeat_signals: int = 0
 var _resolved_signals: int = 0
+var _last_resolved_breached: bool = false
 var _hit_signals: int = 0
 var _retreat_signals: int = 0
 
@@ -112,10 +113,14 @@ func _process(_delta: float) -> bool:
 		var pres: EldergroveThreatPresenter = eg.threat_presenter
 		_defeat_signals = 0
 		_resolved_signals = 0
+		_last_resolved_breached = false
 		_hit_signals = 0
 		_retreat_signals = 0
 		surv.threat_defeated.connect(func(_d: int, _a: String) -> void: _defeat_signals += 1)
-		surv.encounter_resolved.connect(func(_d: int, _s: bool, _b: bool) -> void: _resolved_signals += 1)
+		surv.encounter_resolved.connect(func(_d: int, _s: bool, b: bool) -> void:
+			_resolved_signals += 1
+			_last_resolved_breached = b
+		)
 		surv.player_hit_by_threat.connect(func(_d: int, _v: int, _m: int, _k: int) -> void: _hit_signals += 1)
 		eg.player_retreated.connect(func(_d: int, _g: int) -> void: _retreat_signals += 1)
 
@@ -211,20 +216,24 @@ func _process(_delta: float) -> bool:
 
 		# Sunrise resolves active multi-threat Day 4 encounter once
 		eg.time_manager.advance_time(eg.time_manager.get_current_phase_duration() - eg.time_manager.phase_elapsed + 1.0)
-		_check(eg.time_manager.current_day == 5 and not surv.is_encounter_active() and _resolved_signals == 2 and surv.is_day_resolved(4), "Sunrise resolves active multi-threat encounter exactly once")
+		_check(eg.time_manager.current_day == 5 and not surv.is_encounter_active() and _resolved_signals == 2 and surv.is_day_resolved(4) and not _last_resolved_breached, "Sunrise resolves active multi-threat encounter exactly once without false breach")
 		_check(is_instance_valid(pres.threat_actor) and pres.get_visible_threat_count() == 0, "Presenter cleans up stale slots and restores base primary actor after resolution")
 
-		# 4. Day 5 Breach-Capable Gloom Brute: single threat, breaches once (-1 integrity), repair [F] works
+		# 4. Day 5 Breach-Capable Gloom Brute: breaches once (-1 integrity), repair [F] works, and defeating Brute preserves breach history on encounter_resolved
 		eg.time_manager.advance_time(eg.time_manager.get_current_phase_duration() - eg.time_manager.phase_elapsed + eg.time_manager.sunset_duration + EldergroveNightSurvival.ENCOUNTER_START_OFFSET_SEC)
 		eg._update_night_survival(0.1)
 		_check(surv.get_total_threat_count() == 1 and surv.threat_class == EldergroveNightSurvival.ThreatClass.BREACH_CAPABLE, "Day 5 spawns single Gloom Brute")
 		_check(is_instance_valid(pres.threat_actor) and pres.get_visible_threat_count() == 1 and not surv.get_status_text().contains(" :"), "Day 5 single-threat reuses primary slot cleanly and formats status text without stray space")
 		for _i: int in range(30):
 			eg._update_night_survival(0.5)
-		_check(surv.camp_breached and eg.get_camp_integrity() == 2, "Gloom Brute breaches once and damages First Camp (3 -> 2)")
+		_check(surv.camp_breached and surv.encounter_was_breached and eg.get_camp_integrity() == 2, "Gloom Brute breaches once and damages First Camp (3 -> 2)")
 		var res_rep: Dictionary = eg.try_repair_first_camp(EldergroveForestArrival.CAMP_SITE_X, true)
 		_check(bool(res_rep.get("ok", false)) and eg.get_camp_integrity() == 3 and eg.ledger.get_amount(&"wood") == 0, "Camp repair [F] restores 2 -> 3 for 2 Wood")
-		_check(surv.resolve_encounter(true), "Resolved Day 5 encounter explicitly")
+		for _h: int in range(3):
+			eg._update_night_survival(0.5)
+			eg.try_attack_threat(float(surv.threats[0]["x"]) - 16.0, 1)
+		_check(surv.is_threat_defeated() and not surv.is_encounter_active() and _resolved_signals == 3 and surv.is_day_resolved(5), "Defeating breaching Gloom Brute resolves Day 5 encounter")
+		_check(not surv.camp_breached and surv.encounter_was_breached and _last_resolved_breached, "encounter_resolved preserves camp_breached == true after breaching Brute is defeated")
 
 		_check(eg.save_game_state(SAVE_RESOLVED), "Saved Day 5 resolved state under SaveManager schema v2")
 		_check(eg.return_to_main_menu(), "Exited Eldergrove cleanly to Main.tscn")
