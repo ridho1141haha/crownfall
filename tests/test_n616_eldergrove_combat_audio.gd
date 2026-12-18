@@ -64,22 +64,21 @@ func _step_player(player: PlayerController, total_sec: float, step_dt: float = 0
 func _authorize_and_enter_eldergrove(day_number: int) -> void:
 	var eg_payload: Dictionary = _base_payload.duplicate(true)
 	eg_payload["day_count"] = day_number
-	eg_payload["time_of_day"] = "DAYLIGHT"
-	eg_payload["phase_elapsed"] = 0.0
+	eg_payload["world_time"] = 5.0
+	eg_payload["world_phase"] = "daylight"
 	eg_payload["resources"] = {"gold": 8, "wood": 12, "stone": 12}
-
 	var prog := ProgressionState.new()
 	prog.record_fact(ProgressionState.FACT_FORGOTTEN_SHORE_VESSEL_READY)
 	var era_mgr := EraProgressionManager.new()
-	var ctx: Dictionary = {
-		"source_scene": FORGOTTEN_SHORE_SCENE,
-		"source_save_path": SaveManager.DEFAULT_SAVE_PATH,
+	Engine.set_meta("crownfall_menu_save_path", SAVE_AUDIO_TEST)
+	Engine.set_meta("crownfall_load_on_start", false)
+	EldergroveHandoffBridge.reset_for_tests()
+	var token: int = EldergroveHandoffBridge.authorize_departure(ELDERGROVE_SCENE, {
 		"progression": prog,
 		"era_mgr": era_mgr,
+		"save_path": SAVE_AUDIO_TEST,
 		"base_save_payload": eg_payload,
-		"skip_disk_persistence": true,
-	}
-	var token: int = EldergroveHandoffBridge.begin_handoff(FORGOTTEN_SHORE_SCENE, ELDERGROVE_SCENE, ctx)
+	})
 	_check(token > 0, "Authorized Eldergrove handoff token for Day %d" % day_number)
 	var err: Error = change_scene_to_file(ELDERGROVE_SCENE)
 	_check(err == OK, "Loaded EldergroveForest.tscn for Day %d" % day_number)
