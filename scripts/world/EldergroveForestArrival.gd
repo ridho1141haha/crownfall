@@ -62,6 +62,18 @@ const MODULATE_DAYLIGHT: Color = Color(1.0, 1.0, 1.0, 1.0)
 const MODULATE_SUNSET: Color = Color(0.96, 0.82, 0.72, 1.0)
 const MODULATE_NIGHT: Color = Color(0.62, 0.68, 0.84, 1.0)
 const FAST_CLOCK_SCALE: float = 10.0
+const COMBAT_SFX_DODGE: String = "sfx_dodge"
+const COMBAT_SFX_THREAT_WINDUP: String = "sfx_threat_windup"
+const COMBAT_SFX_THREAT_ATTACK: String = "sfx_threat_attack"
+const COMBAT_SFX_PLAYER_HIT: String = "sfx_hit"
+const COMBAT_SFX_EVADE: String = "sfx_evade"
+const COMBAT_SFX_THREAT_DEFEAT: String = "sfx_threat_defeat"
+const SFX_MIN_INTERVAL_DODGE_SEC: float = 0.08
+const SFX_MIN_INTERVAL_WINDUP_SEC: float = 0.16
+const SFX_MIN_INTERVAL_ATTACK_SEC: float = 0.12
+const SFX_MIN_INTERVAL_HIT_SEC: float = 0.12
+const SFX_MIN_INTERVAL_EVADE_SEC: float = 0.14
+const SFX_MIN_INTERVAL_DEFEAT_SEC: float = 0.15
 
 const ELDERGROVE_NODES: Array[Dictionary] = [
 	{
@@ -144,9 +156,12 @@ var _last_repair_msec: int = -1000
 @onready var sky_background: ColorRect = get_node_or_null("SkyLayer/SkyBackground") as ColorRect
 @onready var day_night_modulate: CanvasModulate = get_node_or_null("DayNightModulate") as CanvasModulate
 @onready var threat_presenter: EldergroveThreatPresenter = get_node_or_null("WorldObjects/ThreatPresenter") as EldergroveThreatPresenter
+@onready var sfx_player: AudioStreamPlayer = get_node_or_null("SFXPlayer") as AudioStreamPlayer
+var fx: ShoreFX = null
 
 
 func _ready() -> void:
+	fx = ShoreFX.new(self, sfx_player, null)
 	resource_mgr.configure_nodes(ELDERGROVE_NODES)
 	_configure_player_bounds()
 	_place_player_at_spawn()
@@ -247,6 +262,9 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	if fx != null:
+		fx.detach()
+		fx = null
 	if player != null and is_instance_valid(player):
 		player.reset_dodge_state()
 	_arrival_lock.unlock()
@@ -739,9 +757,20 @@ func _on_player_attack_requested(player_x: float, facing_dir: int) -> void:
 	try_attack_threat(player_x, facing_dir)
 
 
+func _play_combat_sfx(sfx_name: String, min_interval_sec: float = 0.0) -> bool:
+	if fx == null:
+		return false
+	return fx.play_sfx(sfx_name, min_interval_sec)
+
+
+func get_combat_fx() -> ShoreFX:
+	return fx
+
+
 func _on_player_dodge_started(start_x: float, dodge_dir: int) -> void:
 	if threat_presenter != null and is_instance_valid(threat_presenter):
 		threat_presenter.trigger_player_dodge_cue(start_x, dodge_dir)
+	_play_combat_sfx(COMBAT_SFX_DODGE, SFX_MIN_INTERVAL_DODGE_SEC)
 
 
 func try_attack_threat(actor_x: float, facing_dir: int) -> Dictionary:
@@ -1166,6 +1195,8 @@ func _connect_night_survival_signals() -> void:
 	night_survival.threat_blocked_by_camp.connect(_on_night_threat_blocked)
 	night_survival.camp_protection_breached.connect(_on_camp_protection_breached)
 	night_survival.encounter_resolved.connect(_on_night_encounter_resolved)
+	night_survival.threat_health_changed.connect(_on_threat_health_changed)
+	night_survival.threat_defeated.connect(_on_threat_defeated)
 	night_survival.threat_attack_windup_started.connect(_on_threat_attack_windup_started)
 	night_survival.threat_attack_executed.connect(_on_threat_attack_executed)
 	night_survival.player_hit_by_threat.connect(_on_player_hit_by_threat)
@@ -1173,7 +1204,17 @@ func _connect_night_survival_signals() -> void:
 	_survival_signals_connected = true
 
 
+func _on_threat_health_changed(_day_number: int, current_hp: int, _max_hp: int, damage: int) -> void:
+	if current_hp > 0 and damage > 0:
+		_play_combat_sfx(COMBAT_SFX_PLAYER_HIT, SFX_MIN_INTERVAL_HIT_SEC)
+
+
+func _on_threat_defeated(_day_number: int, _archetype: String) -> void:
+	_play_combat_sfx(COMBAT_SFX_THREAT_DEFEAT, SFX_MIN_INTERVAL_DEFEAT_SEC)
+
+
 func _on_threat_attack_windup_started(_day_number: int, _threat_id: String, archetype: String, _threat_x: float) -> void:
+	_play_combat_sfx(COMBAT_SFX_THREAT_WINDUP, SFX_MIN_INTERVAL_WINDUP_SEC)
 	var target_name: String = "Gloom Brute" if archetype == "brute" else "Night Raider"
 	_set_feedback("%s is winding up an attack — step back!" % target_name)
 
@@ -1185,8 +1226,10 @@ func _on_threat_attack_executed(_day_number: int, _threat_id: String, archetype:
 		threat_presenter.trigger_threat_attack_result(threat_x, px, hit_confirmed)
 	var target_name: String = "Gloom Brute" if archetype == "brute" else "Night Raider"
 	if outcome == EldergroveNightSurvival.ThreatAttackOutcome.EVADED:
+		_play_combat_sfx(COMBAT_SFX_EVADE, SFX_MIN_INTERVAL_EVADE_SEC)
 		_set_feedback("Evaded %s's attack!" % target_name)
 	elif outcome == EldergroveNightSurvival.ThreatAttackOutcome.BLOCKED_BY_INVULNERABILITY:
+		_play_combat_sfx(COMBAT_SFX_THREAT_ATTACK, SFX_MIN_INTERVAL_ATTACK_SEC)
 		_set_feedback("%s's attack deflected (invulnerable)." % target_name)
 
 
@@ -1207,6 +1250,7 @@ func _on_camp_protection_breached(_day_number: int, _archetype: String, _threat_
 
 
 func _on_player_hit_by_threat(_day_number: int, current_vitality: int, max_vitality: int, knockback_dir: int) -> void:
+	_play_combat_sfx(COMBAT_SFX_PLAYER_HIT, SFX_MIN_INTERVAL_HIT_SEC)
 	if current_vitality > 0 and player != null and is_instance_valid(player):
 		player.reset_dodge_state()
 		player.global_position.x = clampf(roundf(player.global_position.x + float(knockback_dir) * EldergroveNightSurvival.PLAYER_KNOCKBACK_PX), MIN_BOUND_X, MAX_BOUND_X)

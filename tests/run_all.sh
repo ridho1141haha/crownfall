@@ -217,6 +217,7 @@ run_godot "N612 Multi-threat encounters" "--script res://tests/test_n612_multi_t
 run_godot "N613 Mixed-archetype encounters" "--script res://tests/test_n613_mixed_archetype_encounters.gd" "PASS: All .* N613 Mixed-Archetype Encounters"
 run_godot "N614 Threat attack telegraph" "--script res://tests/test_n614_threat_attack_telegraph.gd" "PASS: All .* N614 Threat Attack Telegraph"
 run_godot "N615 Player dodge & evasion" "--script res://tests/test_n615_player_dodge_evasion.gd" "PASS: All .* N615 Player Dodge & Evasion"
+run_godot "N616 Eldergrove combat audio" "--script res://tests/test_n616_eldergrove_combat_audio.gd" "PASS: All .* N616 Eldergrove Combat Audio"
 # --- Save guard (after): the real user data dir must be unchanged ---
 FP_AFTER="$(real_dir_fingerprint)"
 echo "== Save guard (after): real user data fingerprint = ${FP_AFTER}"

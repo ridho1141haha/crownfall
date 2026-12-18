@@ -9,6 +9,11 @@ Outputs 6 .wav files into assets/audio/:
 - sfx_bow.wav
 - sfx_sunset.wav
 - sfx_night.wav
+- sfx_dodge.wav
+- sfx_threat_windup.wav
+- sfx_threat_attack.wav
+- sfx_evade.wav
+- sfx_threat_defeat.wav
 """
 import argparse
 import math
@@ -83,6 +88,12 @@ def main() -> None:
     bow = gen_tone(0.12, 460.0, 210.0, 0.34, 0.15, "tri")
     sunset = gen_tone(0.45, 330.0, 262.0, 0.30, 0.0, "sine")
     night = gen_tone(0.55, 196.0, 146.8, 0.34, 0.05, "tri")
+    # N6.16 Eldergrove combat audio cues (restrained, short, deterministic 16-bit PCM)
+    dodge = gen_tone(0.11, 360.0, 160.0, 0.28, 0.38, "tri")
+    threat_windup = gen_tone(0.18, 180.0, 310.0, 0.26, 0.10, "tri")
+    threat_attack = gen_tone(0.10, 340.0, 115.0, 0.32, 0.32, "tri")
+    evade = gen_tone(0.05, 520.0, 620.0, 0.24, 0.0, "sine") + gen_tone(0.08, 660.0, 780.0, 0.26, 0.0, "sine")
+    threat_defeat = gen_tone(0.10, 240.0, 130.0, 0.34, 0.25, "square") + gen_tone(0.14, 130.0, 82.0, 0.30, 0.08, "tri")
 
     outputs = {
         "sfx_coin.wav": coin,
@@ -91,6 +102,11 @@ def main() -> None:
         "sfx_bow.wav": bow,
         "sfx_sunset.wav": sunset,
         "sfx_night.wav": night,
+        "sfx_dodge.wav": dodge,
+        "sfx_threat_windup.wav": threat_windup,
+        "sfx_threat_attack.wav": threat_attack,
+        "sfx_evade.wav": evade,
+        "sfx_threat_defeat.wav": threat_defeat,
     }
     for fname, samples in outputs.items():
         dst = audio_dir / fname

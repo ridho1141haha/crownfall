@@ -16,6 +16,10 @@ var _host: Node2D
 var _sfx_player: AudioStreamPlayer
 var _camera: Camera2D
 var _sfx_cache: Dictionary = {}
+var _sfx_last_play_ms: Dictionary = {}
+var _sfx_play_counts: Dictionary = {}
+var _sfx_play_history: Array[String] = []
+var _last_played_sfx: String = ""
 
 
 func _init(host: Node2D, sfx_player: AudioStreamPlayer, camera: Camera2D = null) -> void:
@@ -24,17 +28,75 @@ func _init(host: Node2D, sfx_player: AudioStreamPlayer, camera: Camera2D = null)
 	_camera = camera
 
 
-func play_sfx(sfx_name: String) -> void:
-	if _sfx_player == null:
-		return
+func _resolve_sfx_stream(sfx_name: String) -> AudioStream:
+	if sfx_name.is_empty():
+		return null
 	if not _sfx_cache.has(sfx_name):
 		var path: String = "res://assets/audio/%s.wav" % sfx_name
-		_sfx_cache[sfx_name] = load(path) if ResourceLoader.exists(path) else null
-	var stream: AudioStream = _sfx_cache.get(sfx_name, null) as AudioStream
-	if stream != null:
-		_sfx_player.pitch_scale = randf_range(0.92, 1.08)
-		_sfx_player.stream = stream
-		_sfx_player.play()
+		var loaded: AudioStream = null
+		if ResourceLoader.exists(path):
+			loaded = load(path) as AudioStream
+		if loaded == null and FileAccess.file_exists(path):
+			loaded = AudioStreamWAV.load_from_file(path)
+		_sfx_cache[sfx_name] = loaded
+	return _sfx_cache.get(sfx_name, null) as AudioStream
+
+
+func play_sfx(sfx_name: String, min_interval_sec: float = 0.0) -> bool:
+	if _sfx_player == null or not is_instance_valid(_sfx_player) or not _sfx_player.is_inside_tree():
+		return false
+	if _sfx_player.get_tree() != null and _sfx_player.get_tree().paused:
+		return false
+	var stream: AudioStream = _resolve_sfx_stream(sfx_name)
+	if stream == null:
+		return false
+	var now_ms: int = Time.get_ticks_msec()
+	if min_interval_sec > 0.0 and _sfx_last_play_ms.has(sfx_name):
+		var min_ms: int = int(roundf(min_interval_sec * 1000.0))
+		var elapsed_ms: int = now_ms - int(_sfx_last_play_ms[sfx_name])
+		if elapsed_ms < min_ms:
+			return false
+	_sfx_last_play_ms[sfx_name] = now_ms
+	_sfx_play_counts[sfx_name] = int(_sfx_play_counts.get(sfx_name, 0)) + 1
+	_last_played_sfx = sfx_name
+	_sfx_play_history.append(sfx_name)
+	_sfx_player.pitch_scale = randf_range(0.95, 1.05)
+	_sfx_player.stream = stream
+	_sfx_player.play()
+	return true
+
+
+func detach() -> void:
+	if _sfx_player != null and is_instance_valid(_sfx_player):
+		_sfx_player.stop()
+		_sfx_player.stream = null
+	_sfx_player = null
+	_host = null
+	_camera = null
+	_sfx_last_play_ms.clear()
+
+
+func has_valid_sfx_player() -> bool:
+	return _sfx_player != null and is_instance_valid(_sfx_player) and _sfx_player.is_inside_tree()
+
+
+func get_last_played_sfx() -> String:
+	return _last_played_sfx
+
+
+func get_sfx_play_count(sfx_name: String) -> int:
+	return int(_sfx_play_counts.get(sfx_name, 0))
+
+
+func get_sfx_play_history() -> Array[String]:
+	return _sfx_play_history.duplicate()
+
+
+func reset_sfx_telemetry() -> void:
+	_sfx_last_play_ms.clear()
+	_sfx_play_counts.clear()
+	_sfx_play_history.clear()
+	_last_played_sfx = ""
 
 
 func spawn_floating_text(world_x: float, text: String, col: Color = Color(1.0, 0.92, 0.45, 1.0)) -> void:
