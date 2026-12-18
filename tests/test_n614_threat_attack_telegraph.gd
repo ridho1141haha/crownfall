@@ -16,7 +16,8 @@ var _base_payload: Dictionary = {}
 var _windup_signals: int = 0
 var _executed_signals: int = 0
 var _executed_hits: int = 0
-var _executed_misses: int = 0
+var _executed_evaded: int = 0
+var _executed_blocked_invuln: int = 0
 var _hit_signals: int = 0
 var _breach_signals: int = 0
 var _resolved_signals: int = 0
@@ -119,7 +120,8 @@ func _process(_delta: float) -> bool:
 		_windup_signals = 0
 		_executed_signals = 0
 		_executed_hits = 0
-		_executed_misses = 0
+		_executed_evaded = 0
+		_executed_blocked_invuln = 0
 		_hit_signals = 0
 		_breach_signals = 0
 		_resolved_signals = 0
@@ -128,12 +130,14 @@ func _process(_delta: float) -> bool:
 		surv.threat_attack_windup_started.connect(func(_d: int, _tid: String, _a: String, _x: float) -> void:
 			_windup_signals += 1
 		)
-		surv.threat_attack_executed.connect(func(_d: int, _tid: String, _a: String, _x: float, hit_ok: bool) -> void:
+		surv.threat_attack_executed.connect(func(_d: int, _tid: String, _a: String, _x: float, outcome: int) -> void:
 			_executed_signals += 1
-			if hit_ok:
+			if outcome == EldergroveNightSurvival.ThreatAttackOutcome.HIT:
 				_executed_hits += 1
-			else:
-				_executed_misses += 1
+			elif outcome == EldergroveNightSurvival.ThreatAttackOutcome.EVADED:
+				_executed_evaded += 1
+			elif outcome == EldergroveNightSurvival.ThreatAttackOutcome.BLOCKED_BY_INVULNERABILITY:
+				_executed_blocked_invuln += 1
 		)
 		surv.player_hit_by_threat.connect(func(_d: int, _cv: int, _mv: int, _kb: int) -> void:
 			_hit_signals += 1
@@ -190,23 +194,25 @@ func _process(_delta: float) -> bool:
 		_check(_windup_signals == 1 and _feedback_log.size() == 1, "Windup signal and HUD warning do not spam every frame")
 		_check(surv.get_player_vitality() == vit_before, "Direct overlap during WINDUP still deals zero touch damage")
 
-		# 3) Evade/miss test: move player outside execution range before windup completes -> MISS
+		# 3) Evade/miss test: move player outside execution range before windup completes -> EVADED, enters real ATTACK state then RECOVERY
 		eg.player.global_position.x = x_windup_start - (EldergroveNightSurvival.THREAT_ATTACK_EXECUTION_RANGE + 35.0)
 		_feedback_log.clear()
 		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_WINDUP_SEC)
-		_check(_executed_signals == 1 and _executed_misses == 1 and _executed_hits == 0, "Attack misses when player moves outside execution range before strike")
-		_check(surv.get_player_vitality() == vit_before and _hit_signals == 0, "Missed attack applies zero damage")
-		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.RECOVERY, "Missed attack enters RECOVERY immediately")
-		_check(not pres.is_threat_telegraph_visible(tid), "Telegraph hides immediately upon leaving WINDUP (miss)")
-		_check(pres.is_threat_strike_cue_visible(tid), "Brief attack execution strike cue is visible on attack execution")
-		_check(not pres.is_threat_hit_confirm_visible(), "Hit confirmation cue is NOT shown on missed attack")
-		_check(_feedback_log.size() == 1 and _feedback_log[0].find("Evaded") != -1, "HUD shows event-driven evade/miss feedback")
+		_check(_executed_signals == 1 and _executed_evaded == 1 and _executed_hits == 0 and _executed_blocked_invuln == 0, "Attack resolves as EVADED when player moves outside execution range before strike")
+		_check(surv.get_player_vitality() == vit_before and _hit_signals == 0, "Evaded attack applies zero damage")
+		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.ATTACK, "Windup completion transitions into real ATTACK state before RECOVERY")
+		_check(not pres.is_threat_telegraph_visible(tid), "Telegraph hides immediately upon leaving WINDUP (evaded)")
+		_check(pres.is_threat_strike_cue_visible(tid), "Brief attack execution strike cue is visible during ATTACK state")
+		_check(not pres.is_threat_hit_confirm_visible(), "Hit confirmation cue is NOT shown on evaded attack")
+		_check(_feedback_log.size() == 1 and _feedback_log[0].find("Evaded") != -1, "HUD shows event-driven evade feedback")
 
-		# 4) Recovery expires -> returns to APPROACH
+		# 4) ATTACK state expires -> enters RECOVERY -> RECOVERY expires -> returns to APPROACH
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_EXECUTION_SEC + 0.02)
+		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.RECOVERY, "Evaded ATTACK state transitions into RECOVERY after execution duration")
 		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_RECOVERY_SEC + 0.05)
 		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.APPROACH, "Threat returns to APPROACH after RECOVERY completes")
 
-		# 5) Confirmed hit test: player stays in range through windup -> HIT
+		# 5) Confirmed hit test: player stays in range through windup -> HIT -> ATTACK -> RECOVERY
 		var x_before_hit: float = float(surv.threats[0]["x"])
 		eg.player.global_position.x = x_before_hit - 24.0
 		eg._update_night_survival(0.05) # Enter WINDUP
@@ -216,9 +222,11 @@ func _process(_delta: float) -> bool:
 		_check(_executed_hits == 1 and _hit_signals == 1, "Confirmed hit executes when player stays within execution range")
 		_check(surv.get_player_vitality() == vit_before - 1, "Confirmed hit applies exactly 1 damage through existing vitality system")
 		_check(surv.is_player_invulnerable(), "Confirmed hit activates existing player invulnerability")
-		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.RECOVERY, "Confirmed hit transitions threat into RECOVERY")
+		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.ATTACK, "Confirmed hit enters real ATTACK state before RECOVERY")
 		_check(not pres.is_threat_telegraph_visible(tid), "Telegraph hides immediately after confirmed hit")
 		_check(pres.is_threat_hit_confirm_visible(), "Hit confirmation cue displays only on authoritative confirmed hit")
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_EXECUTION_SEC + 0.02)
+		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.RECOVERY, "Confirmed hit ATTACK state transitions cleanly into RECOVERY")
 
 		# 6) Large-delta edge case: single huge tick cannot underflow or double-hit
 		var vit_after_hit: int = surv.get_player_vitality()
@@ -228,10 +236,12 @@ func _process(_delta: float) -> bool:
 		eg.player.global_position.x = x_large - 20.0
 		eg._update_night_survival(0.05) # Enter WINDUP
 		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.WINDUP, "Threat enters WINDUP before large-delta check")
-		eg._update_night_survival(5.0) # Massive delta: must execute AT MOST ONCE and land in RECOVERY with non-negative timer
+		eg._update_night_survival(5.0) # Massive delta: must execute AT MOST ONCE and settle in ATTACK with non-negative timer
 		_check(_hit_signals == hits_after_first + 1 and surv.get_player_vitality() == vit_after_hit - 1, "Large delta executes at most one attack without double-hit")
-		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.RECOVERY, "Large delta settles cleanly in RECOVERY")
+		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.ATTACK, "Large delta settles cleanly in ATTACK (single transition per tick)")
 		_check(float(surv.threats[0]["attack_timer"]) >= 0.0, "Large delta does not cause negative timer underflow")
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_EXECUTION_SEC + 0.05) # ATTACK -> RECOVERY
+		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.RECOVERY, "Following tick transitions ATTACK cleanly into RECOVERY")
 
 		# 7) Ward Pulse stagger cancels active WINDUP and prevents attacking while staggered
 		eg._update_night_survival(EldergroveNightSurvival.PLAYER_HIT_INVULN_SEC + EldergroveNightSurvival.THREAT_ATTACK_RECOVERY_SEC + 0.1)
@@ -292,11 +302,26 @@ func _process(_delta: float) -> bool:
 
 		_hit_signals = 0
 		_breach_signals = 0
+		_executed_hits = 0
+		_executed_evaded = 0
+		_executed_blocked_invuln = 0
+		_feedback_log.clear()
 		surv.player_hit_by_threat.connect(func(_d: int, _cv: int, _mv: int, _kb: int) -> void:
 			_hit_signals += 1
 		)
 		surv.camp_protection_breached.connect(func(_d: int, _a: String, _x: float) -> void:
 			_breach_signals += 1
+		)
+		surv.threat_attack_executed.connect(func(_d: int, _tid: String, _a: String, _x: float, outcome: int) -> void:
+			if outcome == EldergroveNightSurvival.ThreatAttackOutcome.HIT:
+				_executed_hits += 1
+			elif outcome == EldergroveNightSurvival.ThreatAttackOutcome.EVADED:
+				_executed_evaded += 1
+			elif outcome == EldergroveNightSurvival.ThreatAttackOutcome.BLOCKED_BY_INVULNERABILITY:
+				_executed_blocked_invuln += 1
+		)
+		eg.feedback_message.connect(func(txt: String) -> void:
+			_feedback_log.append(txt)
 		)
 
 		_check(bool(eg.try_interact_at(EldergroveForestArrival.CAMP_SITE_X).get("ok", false)), "Constructed First Camp for Day 5 N6.14 checks")
@@ -325,10 +350,20 @@ func _process(_delta: float) -> bool:
 		var mid_pair_x: float = (float(surv.threats[0]["x"]) + float(surv.threats[1]["x"])) * 0.5
 		eg.player.global_position.x = mid_pair_x
 		var vit_before_pair: int = surv.get_player_vitality()
+		_feedback_log.clear()
 		for _i: int in range(10):
 			eg.player.global_position.x = mid_pair_x # Keep player in range despite knockback so second threat's strike lands during invuln
 			eg._update_night_survival(0.10)
 		_check(_hit_signals == 1 and surv.get_player_vitality() == vit_before_pair - 1, "Shared player invulnerability prevents repeated damage from simultaneous threats")
+		_check(_executed_hits == 1 and _executed_blocked_invuln == 1 and _executed_evaded == 0, "Strike during invulnerability resolves as BLOCKED_BY_INVULNERABILITY rather than EVADED")
+		var saw_evaded_msg: bool = false
+		var saw_deflected_msg: bool = false
+		for msg: String in _feedback_log:
+			if msg.find("Evaded") != -1:
+				saw_evaded_msg = true
+			if msg.find("deflected (invulnerable)") != -1:
+				saw_deflected_msg = true
+		_check(not saw_evaded_msg and saw_deflected_msg, "HUD distinguishes invulnerability-deflected strike from genuine player evasion")
 
 		# 3) Gloom Brute retains First Camp breach behavior & can wind up/attack after breaching
 		eg.player.global_position.x = EldergroveNightSurvival.CAMP_CENTER_X

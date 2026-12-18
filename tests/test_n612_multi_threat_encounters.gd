@@ -201,6 +201,7 @@ func _process(_delta: float) -> bool:
 
 		# Overwhelmed retreat & Gold loss still work
 		for _s: int in range(2):
+			eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_EXECUTION_SEC + 0.05)
 			eg._update_night_survival(1.3)
 			eg.player.global_position.x = float(surv.threats[0]["x"]) + 2.0
 			eg._update_night_survival(0.05)

@@ -29,7 +29,7 @@ signal camp_integrity_changed(current_integrity: int, max_integrity: int, delta:
 signal threat_health_changed(day_number: int, current_hp: int, max_hp: int, damage: int)
 signal threat_defeated(day_number: int, archetype: String)
 signal threat_attack_windup_started(day_number: int, threat_id: String, archetype: String, threat_x: float)
-signal threat_attack_executed(day_number: int, threat_id: String, archetype: String, threat_x: float, hit_confirmed: bool)
+signal threat_attack_executed(day_number: int, threat_id: String, archetype: String, threat_x: float, outcome: int)
 signal player_hit_by_threat(day_number: int, current_vitality: int, max_vitality: int, knockback_dir: int)
 signal player_overwhelmed(day_number: int, archetype: String)
 
@@ -43,6 +43,12 @@ enum ThreatAttackState {
 	WINDUP,
 	ATTACK,
 	RECOVERY,
+}
+
+enum ThreatAttackOutcome {
+	HIT,
+	EVADED,
+	BLOCKED_BY_INVULNERABILITY,
 }
 
 enum EncounterState {
@@ -343,6 +349,7 @@ func _make_threat_entry(day_number: int, index: int, t_class: ThreatClass, spawn
 		"attack_timer": 0.0,
 		"attack_cue_remaining": 0.0,
 		"last_attack_hit": false,
+		"last_attack_outcome": ThreatAttackOutcome.EVADED,
 	}
 
 
@@ -351,6 +358,7 @@ func _reset_threat_attack_state(t: Dictionary) -> void:
 	t["attack_timer"] = 0.0
 	t["attack_cue_remaining"] = 0.0
 	t["last_attack_hit"] = false
+	t["last_attack_outcome"] = ThreatAttackOutcome.EVADED
 	t["player_threatened"] = false
 
 
@@ -662,18 +670,23 @@ func tick(delta: float, player_x: float, camp_built: bool) -> void:
 				t["player_threatened"] = true
 				threats[i] = t
 				continue
-			# Execute committed strike once, then enter RECOVERY (prevents timer underflow / large-delta double hits)
+			# Execute committed strike once and enter ATTACK state before RECOVERY (single transition per tick prevents timer underflow / large-delta double hits)
 			var exec_dist: float = absf(tx - player_x)
-			var can_hit: bool = exec_dist <= THREAT_ATTACK_EXECUTION_RANGE and not shielded_by_camp and not is_player_invulnerable()
-			t["attack_state"] = ThreatAttackState.RECOVERY
-			t["attack_timer"] = THREAT_ATTACK_RECOVERY_SEC
+			var in_strike_range: bool = exec_dist <= THREAT_ATTACK_EXECUTION_RANGE and not shielded_by_camp
+			var outcome: ThreatAttackOutcome = ThreatAttackOutcome.EVADED
+			if in_strike_range:
+				outcome = ThreatAttackOutcome.BLOCKED_BY_INVULNERABILITY if is_player_invulnerable() else ThreatAttackOutcome.HIT
+			var hit_confirmed: bool = outcome == ThreatAttackOutcome.HIT
+			t["attack_state"] = ThreatAttackState.ATTACK
+			t["attack_timer"] = THREAT_ATTACK_EXECUTION_SEC
 			t["attack_cue_remaining"] = THREAT_ATTACK_EXECUTION_SEC
-			t["last_attack_hit"] = can_hit
+			t["last_attack_hit"] = hit_confirmed
+			t["last_attack_outcome"] = outcome
 			t["player_threatened"] = false
 			threats[i] = t
 			_sync_primary_threat_mirrors()
-			threat_attack_executed.emit(active_day, tid, arch, tx, can_hit)
-			if can_hit:
+			threat_attack_executed.emit(active_day, tid, arch, tx, outcome)
+			if hit_confirmed:
 				var knock_dir: int = -1 if player_x <= tx else 1
 				player_vitality = maxi(0, player_vitality - 1)
 				player_hit_flash_remaining = PLAYER_HIT_FLASH_SEC
@@ -686,6 +699,17 @@ func tick(delta: float, player_x: float, camp_built: bool) -> void:
 				else:
 					player_invuln_remaining = PLAYER_HIT_INVULN_SEC
 					player_hit_by_threat.emit(active_day, player_vitality, PLAYER_MAX_VITALITY, knock_dir)
+			continue
+
+		if atk_state == ThreatAttackState.ATTACK:
+			atk_timer = maxf(0.0, atk_timer - delta)
+			if atk_timer <= 0.0:
+				t["attack_state"] = ThreatAttackState.RECOVERY
+				t["attack_timer"] = THREAT_ATTACK_RECOVERY_SEC
+			else:
+				t["attack_timer"] = atk_timer
+			t["player_threatened"] = false
+			threats[i] = t
 			continue
 
 		if atk_state == ThreatAttackState.RECOVERY:

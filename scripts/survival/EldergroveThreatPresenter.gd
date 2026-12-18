@@ -745,7 +745,8 @@ func sync_from_survival(survival: EldergroveNightSurvival, player_x: float, camp
 				tele_dot.color = tc_col
 
 		if sc != null:
-			var show_sc: bool = cue_rem > 0.0 and float(t.get("stagger_remaining", 0.0)) <= 0.0
+			var is_attack_state: bool = atk_state == EldergroveNightSurvival.ThreatAttackState.ATTACK
+			var show_sc: bool = (is_attack_state or cue_rem > 0.0) and float(t.get("stagger_remaining", 0.0)) <= 0.0
 			sc.visible = show_sc
 			if show_sc:
 				var face_sign: float = 1.0 if moving_right else -1.0

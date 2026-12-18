@@ -20,7 +20,7 @@ Every active threat (Ordinary Threat and Gloom Brute, including simultaneous mul
 
 ## 2. Authoritative Attack State Machine & Final Tuning Values
 
-Implemented inside `scripts/survival/EldergroveNightSurvival.gd` using `enum ThreatAttackState { APPROACH, WINDUP, ATTACK, RECOVERY }`.
+Implemented inside `scripts/survival/EldergroveNightSurvival.gd` using `enum ThreatAttackState { APPROACH, WINDUP, ATTACK, RECOVERY }` and `enum ThreatAttackOutcome { HIT, EVADED, BLOCKED_BY_INVULNERABILITY }`.
 
 ### Centralized Constants
 
@@ -39,7 +39,7 @@ The initial prompt suggested `80–100 px` acquisition with `32–40 px` executi
 - **No touch damage:** Overlapping or touching a threat during `APPROACH`, `WINDUP`, or `RECOVERY` applies zero damage.
 - **Single-transition-per-tick safety:** Large frame deltas (e.g., `delta = 5.0`) advance at most one attack transition per tick and clamp timers at `0.0`, preventing underflow or multi-hit bursts.
 - **No windup restart:** Once in `WINDUP`, the threat halts and its timer strictly counts down; it never restarts `WINDUP` every frame.
-- **Distance re-check on execution:** At the end of `WINDUP`, `absf(player_x - threat_x) <= THREAT_ATTACK_EXECUTION_RANGE` is re-evaluated. Hits apply 1 vitality damage via the existing player vitality/invulnerability/knockback system; misses deal 0 damage and still enter `RECOVERY`.
+- **Distance & invulnerability classification on execution:** At the end of `WINDUP`, the threat enters the real `ThreatAttackState.ATTACK` state (`0.14 s`) before transitioning to `RECOVERY` (`1.0 s`), and classifies execution into `ThreatAttackOutcome.HIT` (in range & vulnerable -> 1 damage via existing vitality/invulnerability/knockback), `ThreatAttackOutcome.EVADED` (out of range or shielded by First Camp -> 0 damage), or `ThreatAttackOutcome.BLOCKED_BY_INVULNERABILITY` (in range while player invulnerability is active -> 0 damage, not misreported as an evade).
 - **First Camp & Archetype rules preserved:** Blocked Ordinary Threats cannot enter `WINDUP` or attack a protected player. Gloom Brute retains full First Camp breach and camp-integrity damage behavior, as well as N6.12-A historical `encounter_was_breached` tracking.
 - **Interrupt & cleanup:** Ward Pulse stagger, threat defeat, and encounter resolution immediately reset attack state to `APPROACH` and clear timers.
 - **Shared invulnerability:** Existing `PLAYER_HIT_INVULN_SEC` (`1.2 s`) prevents simultaneous multi-threat attacks from dealing repeated damage.
@@ -56,7 +56,7 @@ The initial prompt suggested `80–100 px` acquisition with `32–40 px` executi
 
 ### `scripts/world/EldergroveForestArrival.gd`
 - Wired `night_survival.threat_attack_windup_started` to show an event-driven status warning (`"%s is winding up an attack — step back!"`) once per windup start (zero per-frame spam).
-- Wired `night_survival.threat_attack_executed` to trigger `threat_presenter.trigger_threat_attack_result(...)` and show `"Evaded %s's attack!"` on missed attacks (hits continue using existing `_on_player_hit_by_threat` / `_on_player_overwhelmed` feedback).
+- Wired `night_survival.threat_attack_executed` (`outcome: ThreatAttackOutcome`) to trigger `threat_presenter.trigger_threat_attack_result(...)` (showing `ThreatHitConfirmCue` strictly on `HIT`), show `"Evaded %s's attack!"` strictly on `EVADED`, and show `"%s's attack deflected (invulnerable)."` on `BLOCKED_BY_INVULNERABILITY` (hits continue using existing `_on_player_hit_by_threat` / `_on_player_overwhelmed` feedback).
 
 ---
 

@@ -1166,13 +1166,16 @@ func _on_threat_attack_windup_started(_day_number: int, _threat_id: String, arch
 	_set_feedback("%s is winding up an attack — step back!" % target_name)
 
 
-func _on_threat_attack_executed(_day_number: int, _threat_id: String, archetype: String, threat_x: float, hit_confirmed: bool) -> void:
+func _on_threat_attack_executed(_day_number: int, _threat_id: String, archetype: String, threat_x: float, outcome: int) -> void:
 	var px: float = player.global_position.x if (player != null and is_instance_valid(player)) else PLAYER_SPAWN_X
+	var hit_confirmed: bool = outcome == EldergroveNightSurvival.ThreatAttackOutcome.HIT
 	if threat_presenter != null and is_instance_valid(threat_presenter):
 		threat_presenter.trigger_threat_attack_result(threat_x, px, hit_confirmed)
-	if not hit_confirmed:
-		var target_name: String = "Gloom Brute" if archetype == "brute" else "Night Raider"
+	var target_name: String = "Gloom Brute" if archetype == "brute" else "Night Raider"
+	if outcome == EldergroveNightSurvival.ThreatAttackOutcome.EVADED:
 		_set_feedback("Evaded %s's attack!" % target_name)
+	elif outcome == EldergroveNightSurvival.ThreatAttackOutcome.BLOCKED_BY_INVULNERABILITY:
+		_set_feedback("%s's attack deflected (invulnerable)." % target_name)
 
 
 func _on_night_threat_blocked(_day_number: int, _threat_x: float) -> void:
