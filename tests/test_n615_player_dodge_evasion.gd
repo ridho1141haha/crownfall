@@ -318,6 +318,44 @@ func _process(_delta: float) -> bool:
 		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_EXECUTION_SEC + 0.05)
 		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_RECOVERY_SEC + 0.05)
 
+		# 8b. Frame-drop timing precision: defensive window (0.12s) >= strike time (0.08s) under delta=0.10 -> EVADED
+		player.global_position.x = float(surv.get_threat_by_id(tid)["x"]) - 12.0
+		eg._update_night_survival(0.05) # enter WINDUP
+		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.WINDUP, "Threat entered WINDUP for frame-drop EVADED timing test")
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_WINDUP_SEC - 0.08) # 0.08s left until strike
+		_check(player.try_dodge(1.0), "Player triggered dodge with full 0.12s defensive window remaining")
+		_check(is_equal_approx(player.get_dodge_defense_remaining(), 0.12), "Player reports exact 0.12s dodge defensive window remaining")
+		eg._update_night_survival(0.10) # frame drop delta=0.10: 0.12s >= 0.08s -> EVADED
+		_check(_executed_evaded == 3 and _executed_hits == 0 and surv.get_player_vitality() == 3 and not surv.is_player_invulnerable(), "Frame-drop delta=0.10 with 0.12s defense vs 0.08s strike classifies as EVADED")
+		_step_player(player, PlayerController.DODGE_DURATION_SEC + 0.05, 0.02)
+		_step_player(player, PlayerController.DODGE_COOLDOWN_SEC + 0.05, 0.05)
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_EXECUTION_SEC + 0.05)
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_RECOVERY_SEC + 0.05)
+
+		# 8c. Frame-drop timing precision: defensive window (0.02s) < strike time (0.08s) under delta=0.10 -> HIT (not EVADED)
+		surv.threats[0]["x"] = EldergroveForestArrival.MAX_BOUND_X - 18.0
+		surv._sync_primary_threat_mirrors()
+		player.global_position.x = EldergroveForestArrival.MAX_BOUND_X - 6.0
+		player.facing_direction = 1
+		eg._update_night_survival(0.05) # enter WINDUP
+		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.WINDUP, "Threat entered WINDUP for frame-drop HIT timing test")
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_WINDUP_SEC - 0.08) # 0.08s left until strike
+		_check(player.try_dodge(1.0), "Player triggered dodge before advancing defensive window to 0.02s remaining")
+		_step_player(player, PlayerController.DODGE_DEFENSE_WINDOW_SEC - 0.02, 0.02) # 0.02s remaining, clamped at right boundary
+		_check(absf(player.get_dodge_defense_remaining() - 0.02) <= 0.001, "Player reports ~0.02s dodge defensive window remaining before frame drop")
+		eg._update_night_survival(0.10) # frame drop delta=0.10: 0.02s < 0.08s -> MUST be HIT
+		_check(_executed_hits == 1 and _executed_evaded == 3 and _hit_signals == 1 and surv.get_player_vitality() == 2, "Frame-drop delta=0.10 with 0.02s defense vs 0.08s strike classifies as HIT (not EVADED)")
+		_check(surv.is_player_invulnerable(), "Frame-drop HIT activates shared hit invulnerability")
+		# Restore vitality and clear invulnerability/cooldown for subsequent tests
+		surv.player_vitality = EldergroveNightSurvival.PLAYER_MAX_VITALITY
+		surv.player_invuln_remaining = 0.0
+		surv.player_hit_flash_remaining = 0.0
+		_executed_hits = 0
+		_hit_signals = 0
+		_step_player(player, PlayerController.DODGE_COOLDOWN_SEC + 0.05, 0.05)
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_EXECUTION_SEC + 0.05)
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_RECOVERY_SEC + 0.05)
+
 		# 9. Failed dodge: player dodges into boundary / remains inside execution range after defensive window expires -> HIT + knockback + hit invuln
 		# Place threat near right boundary and player at right boundary so dodging right stays inside execution range
 		surv.threats[0]["x"] = EldergroveForestArrival.MAX_BOUND_X - 18.0

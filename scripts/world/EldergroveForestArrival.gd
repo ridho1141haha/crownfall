@@ -1265,8 +1265,8 @@ func _update_night_survival(delta: float) -> void:
 				_set_feedback(night_survival.get_status_text())
 		if night_survival.is_encounter_active():
 			var px: float = player.global_position.x if (player != null and is_instance_valid(player)) else PLAYER_SPAWN_X
-			var dodge_defensive: bool = player != null and is_instance_valid(player) and player.is_dodge_defensive_window_active()
-			night_survival.tick(delta, px, _first_camp_built, dodge_defensive)
+			var dodge_defense_remaining: float = player.get_dodge_defense_remaining() if (player != null and is_instance_valid(player)) else 0.0
+			night_survival.tick(delta, px, _first_camp_built, dodge_defense_remaining)
 	_sync_threat_presentation(delta)
 
 

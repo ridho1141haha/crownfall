@@ -83,7 +83,7 @@ func get_dodge_time_remaining() -> float:
 
 
 func get_dodge_defense_remaining() -> float:
-	return _dodge_defense_remaining
+	return _dodge_defense_remaining if _dodge_active else 0.0
 
 
 func get_dodge_cooldown_remaining() -> float:
