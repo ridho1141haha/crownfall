@@ -159,6 +159,7 @@ var _last_repair_msec: int = -1000
 @onready var day_night_modulate: CanvasModulate = get_node_or_null("DayNightModulate") as CanvasModulate
 @onready var threat_presenter: EldergroveThreatPresenter = get_node_or_null("WorldObjects/ThreatPresenter") as EldergroveThreatPresenter
 @onready var sfx_player: AudioStreamPlayer = get_node_or_null("SFXPlayer") as AudioStreamPlayer
+@onready var ambient_player: EldergroveAmbientPlayer = get_node_or_null("AmbientPlayer") as EldergroveAmbientPlayer
 var fx: ShoreFX = null
 
 
@@ -264,6 +265,8 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	if ambient_player != null and is_instance_valid(ambient_player):
+		ambient_player.stop_ambient()
 	if fx != null:
 		fx.detach()
 		fx = null

@@ -7,6 +7,15 @@ This changelog records repository changes that actually occurred. Planned featur
 
 ---
 
+## [2026-12-18] N6.18: Eldergrove Ambient Forest Soundscape
+
+**Type:** Eldergrove ambient audio presentation milestone slice (N6.18)
+**Branch:** feature/n618-eldergrove-ambient-soundscape
+
+- Added a low-level continuous forest ambience bed using a dedicated AmbientPlayer AudioStreamPlayer and procedural AudioStreamGenerator; the existing SFXPlayer + ShoreFX combat path remains separate and unchanged.
+- Ambient playback starts with Eldergrove, pauses/resumes with the SceneTree, and stops/releases its playback reference on scene teardown; no external audio asset or dependency is required.
+- Added tests/test_n618_eldergrove_ambient.gd and registered it in the full regression runner and CI coverage gate. SaveManager schema remains v2.
+
 ## [2026-12-18] N6.17: Ward Pulse Audio Feedback
 
 **Type:** Eldergrove active-defense audio presentation milestone slice (N6.17)

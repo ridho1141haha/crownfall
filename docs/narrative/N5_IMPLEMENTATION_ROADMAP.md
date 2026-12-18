@@ -1,7 +1,7 @@
 # Crownfall — N5 Chapter I Implementation Roadmap
 
-**Status (updated 2026-12-18):** N5.0–N5.6 and N6.0–N6.15 (including N6.12-A breach-history hotfix, N6.13 mixed-archetype encounters, N6.14 telegraph & committed threat attacks, and N6.15 player dodge & evasion) are IMPLEMENTED & MERGED on `main` @ `ed2515c`; N6.16 (Eldergrove Combat Audio Feedback) is IMPLEMENTED & MERGED on `main` @ `c58ce69`; N6.17 (Ward Pulse Audio Feedback) is implemented on branch `feature/n617-ward-pulse-audio` pending review (see [`N617_IMPLEMENTATION_REPORT.md`](N617_IMPLEMENTATION_REPORT.md)). Stage-3 vessel readiness != Set Sail != voyage != Eldergrove arrival.
-**Base `main` SHA audited:** `c58ce69bbdb679f78a7eb31b7c0f14fe7f1bca22` (2026-12-18; N6.16 merge)
+**Status (updated 2026-12-18):** N5.0–N5.6 and N6.0–N6.15 (including N6.12-A breach-history hotfix, N6.13 mixed-archetype encounters, N6.14 telegraph & committed threat attacks, and N6.15 player dodge & evasion) are IMPLEMENTED & MERGED on `main` @ `ed2515c`; N6.16 (Eldergrove Combat Audio Feedback) is IMPLEMENTED & MERGED on `main` @ `c58ce69`; N6.17 (Ward Pulse Audio Feedback) is IMPLEMENTED & MERGED on `main` @ `1c48304`; N6.18 (Eldergrove Ambient Forest Soundscape) is under review on branch `feature/n618-eldergrove-ambient-soundscape` (see [`N618_IMPLEMENTATION_REPORT.md`](N618_IMPLEMENTATION_REPORT.md)). Stage-3 vessel readiness != Set Sail != voyage != Eldergrove arrival.
+**Base `main` SHA audited:** `1c483048818f68f0e822230570138c99b1276f0c` (2026-12-18; N6.17 merge)
 **Owner decisions docket:** [`N5_OWNER_DECISIONS.md`](N5_OWNER_DECISIONS.md)
 **Candidate beat sheet (DRAFT / NON-CANON):** [`../CHAPTER_01_BEAT_SHEET.md`](../CHAPTER_01_BEAT_SHEET.md)
 
@@ -89,3 +89,13 @@ Every slice below is independently reviewable, preserves `SaveManager` schema v2
 - **Objective:** Route Continue to `EldergroveForest.tscn` when the validated SaveManager v2 payload contains `ProgressionState.FACT_ELDERGROVE_REACHED`, restoring progression facts and era via a dedicated Continue path separate from the N5.5 one-shot departure handoff.
 - **Files changed:** `scripts/core/Main.gd`, `scripts/world/EldergroveForestArrival.gd`, `tests/test_n56_island_continue.gd`, `tests/run_all.sh`, `.github/workflows/godot-ci.yml`.
 - **Save/load & recovery:** `SaveManager` schema v2 untouched; legacy Forgotten Shore saves continue routing to `ForgottenShore.tscn`; invalid/failed restorations never overwrite disk saves and always restore player control.
+
+
+### Slice N6.18 — Eldergrove Ambient Forest Soundscape (**IMPLEMENTED — PR REVIEW**)
+- **Objective:** Add a restrained continuous forest ambience bed to Eldergrove without changing gameplay, combat SFX, or SaveManager schema v2.
+- **Architecture:** A dedicated AmbientPlayer AudioStreamPlayer uses a procedural AudioStreamGenerator; it is separate from the existing SFXPlayer + ShoreFX combat cue path. No binary audio asset, external dependency, or parallel combat audio manager is introduced.
+- **Lifecycle:** Ambient playback starts with the Eldergrove scene, pauses/resumes with the SceneTree, and stops/releases its generator on _exit_tree(). Continue creates a fresh scene/player instance.
+- **Tests:** tests/test_n618_eldergrove_ambient.gd verifies initialization, separate SFX ownership, pause/resume, teardown, and schema v2 invariance.
+- **Out of scope:** Music, audio mixer/volume UI, biome transitions, gameplay/combat/economy changes.
+- **Base:** 1c483048818f68f0e822230570138c99b1276f0c.
+- **Implementation report:** N618_IMPLEMENTATION_REPORT.md.
