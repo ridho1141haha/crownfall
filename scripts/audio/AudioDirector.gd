@@ -1,10 +1,12 @@
 extends Node
 
+# The Linux sandbox gate loads autoloads before refreshing the class cache.
+const VoicePool := preload("res://scripts/audio/AudioVoicePool.gd")
 const GAINS := {"Music": -10.0, "Ambient": -2.0, "SFX": -3.0, "UI": -6.0}
 var levels := {}
 var music: Array[AudioStreamPlayer] = []
 var environment: Array[AudioStreamPlayer] = []
-var ui: AudioVoicePool
+var ui: VoicePool
 var _fades := {}
 
 
@@ -20,7 +22,7 @@ func _ready() -> void:
 		environment.append(_player("Ambient"))
 	var anchor := _player("UI")
 	anchor.process_mode = Node.PROCESS_MODE_ALWAYS
-	ui = AudioVoicePool.new(anchor, 3)
+	ui = VoicePool.new(anchor, 3)
 	get_tree().node_added.connect(_bind_button)
 
 
