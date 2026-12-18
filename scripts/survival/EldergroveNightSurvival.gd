@@ -622,7 +622,7 @@ func apply_camp_defense_pulse(camp_built: bool) -> Dictionary:
 	}
 
 
-func tick(delta: float, player_x: float, camp_built: bool) -> void:
+func tick(delta: float, player_x: float, camp_built: bool, player_dodge_defensive: bool = false) -> void:
 	if delta <= 0.0:
 		return
 	if attack_cooldown_remaining > 0.0:
@@ -675,7 +675,12 @@ func tick(delta: float, player_x: float, camp_built: bool) -> void:
 			var in_strike_range: bool = exec_dist <= THREAT_ATTACK_EXECUTION_RANGE and not shielded_by_camp
 			var outcome: ThreatAttackOutcome = ThreatAttackOutcome.EVADED
 			if in_strike_range:
-				outcome = ThreatAttackOutcome.BLOCKED_BY_INVULNERABILITY if is_player_invulnerable() else ThreatAttackOutcome.HIT
+				if is_player_invulnerable():
+					outcome = ThreatAttackOutcome.BLOCKED_BY_INVULNERABILITY
+				elif player_dodge_defensive:
+					outcome = ThreatAttackOutcome.EVADED
+				else:
+					outcome = ThreatAttackOutcome.HIT
 			var hit_confirmed: bool = outcome == ThreatAttackOutcome.HIT
 			t["attack_state"] = ThreatAttackState.ATTACK
 			t["attack_timer"] = THREAT_ATTACK_EXECUTION_SEC

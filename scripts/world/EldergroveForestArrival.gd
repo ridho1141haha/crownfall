@@ -243,10 +243,12 @@ func _process(delta: float) -> void:
 		if bool(_active_target.get("has_target", false)):
 			prompt_label.text = String(_active_target.get("prompt_text", ""))
 		else:
-			prompt_label.text = "Explore the clearing — [A/D] Move | [E] Interact | [K] Save | [Esc] Menu"
+			prompt_label.text = "Explore the clearing — [A/D] Move | [Shift/L] Dodge | [E] Interact | [K] Save | [Esc] Menu"
 
 
 func _exit_tree() -> void:
+	if player != null and is_instance_valid(player):
+		player.reset_dodge_state()
 	_arrival_lock.unlock()
 	if get_tree() != null:
 		get_tree().paused = false
@@ -737,6 +739,11 @@ func _on_player_attack_requested(player_x: float, facing_dir: int) -> void:
 	try_attack_threat(player_x, facing_dir)
 
 
+func _on_player_dodge_started(start_x: float, dodge_dir: int) -> void:
+	if threat_presenter != null and is_instance_valid(threat_presenter):
+		threat_presenter.trigger_player_dodge_cue(start_x, dodge_dir)
+
+
 func try_attack_threat(actor_x: float, facing_dir: int) -> Dictionary:
 	if progression == null or not progression.has_fact(ProgressionState.FACT_ELDERGROVE_REACHED):
 		_record_rejection("Eldergrove session is not active")
@@ -790,6 +797,8 @@ func _wire_gameplay_connections() -> void:
 		player.repair_wall_requested.connect(_on_camp_repair_requested)
 	if not player.attack_requested.is_connected(_on_player_attack_requested):
 		player.attack_requested.connect(_on_player_attack_requested)
+	if not player.dodge_started.is_connected(_on_player_dodge_started):
+		player.dodge_started.connect(_on_player_dodge_started)
 	_connect_night_survival_signals()
 	_signals_connected = true
 
@@ -821,6 +830,8 @@ func _hydrate_gameplay_from_payload(payload: Dictionary, restore_player_position
 			_first_camp_built = false
 			if night_survival != null:
 				night_survival.apply_save_node_states({}, false)
+	if player != null and is_instance_valid(player):
+		player.reset_dodge_state()
 	if restore_player_position and player != null and is_instance_valid(player):
 		var placed: bool = false
 		if payload.has("player") and typeof(payload["player"]) == TYPE_DICTIONARY:
@@ -1033,6 +1044,7 @@ func _configure_player_bounds() -> void:
 func _place_player_at_spawn() -> void:
 	if player == null or not is_instance_valid(player):
 		return
+	player.reset_dodge_state()
 	player.global_position = Vector2(PLAYER_SPAWN_X, PLAYER_SPAWN_Y)
 	player.facing_direction = 1
 
@@ -1196,6 +1208,7 @@ func _on_camp_protection_breached(_day_number: int, _archetype: String, _threat_
 
 func _on_player_hit_by_threat(_day_number: int, current_vitality: int, max_vitality: int, knockback_dir: int) -> void:
 	if current_vitality > 0 and player != null and is_instance_valid(player):
+		player.reset_dodge_state()
 		player.global_position.x = clampf(roundf(player.global_position.x + float(knockback_dir) * EldergroveNightSurvival.PLAYER_KNOCKBACK_PX), MIN_BOUND_X, MAX_BOUND_X)
 		_refresh_gameplay_hud()
 		var prefix: String = "First Camp BREACHED! " if (night_survival != null and night_survival.camp_breached) else ""
@@ -1205,6 +1218,7 @@ func _on_player_hit_by_threat(_day_number: int, current_vitality: int, max_vital
 func _on_player_overwhelmed(day_number: int, _archetype: String) -> void:
 	var retreat_x: float = CAMP_SITE_X if _first_camp_built else PLAYER_SPAWN_X
 	if player != null and is_instance_valid(player):
+		player.reset_dodge_state()
 		player.global_position.x = retreat_x
 	var gold_lost: int = 0
 	if ledger.can_afford({"gold": 1}) and ledger.try_spend({"gold": 1}):
@@ -1222,7 +1236,14 @@ func _on_player_overwhelmed(day_number: int, _archetype: String) -> void:
 func _sync_threat_presentation(delta: float = 0.0) -> void:
 	if player != null and is_instance_valid(player) and player.sprite != null:
 		var hit_flash: bool = night_survival != null and night_survival.is_player_hit_flash_active()
-		player.sprite.modulate = Color(1.0, 0.58, 0.58, 1.0) if hit_flash else Color(1.0, 1.0, 1.0, 1.0)
+		if hit_flash:
+			player.sprite.modulate = Color(1.0, 0.58, 0.58, 1.0)
+		elif player.is_dodge_defensive_window_active():
+			player.sprite.modulate = Color(0.82, 0.94, 1.0, 0.78)
+		elif player.is_dodging():
+			player.sprite.modulate = Color(0.90, 0.96, 1.0, 0.90)
+		else:
+			player.sprite.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	if threat_presenter == null or not is_instance_valid(threat_presenter):
 		return
 	var px: float = player.global_position.x if (player != null and is_instance_valid(player)) else PLAYER_SPAWN_X
@@ -1244,7 +1265,8 @@ func _update_night_survival(delta: float) -> void:
 				_set_feedback(night_survival.get_status_text())
 		if night_survival.is_encounter_active():
 			var px: float = player.global_position.x if (player != null and is_instance_valid(player)) else PLAYER_SPAWN_X
-			night_survival.tick(delta, px, _first_camp_built)
+			var dodge_defensive: bool = player != null and is_instance_valid(player) and player.is_dodge_defensive_window_active()
+			night_survival.tick(delta, px, _first_camp_built, dodge_defensive)
 	_sync_threat_presentation(delta)
 
 

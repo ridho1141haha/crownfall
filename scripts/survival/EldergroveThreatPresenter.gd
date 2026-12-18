@@ -47,6 +47,10 @@ const COLOR_THREAT_HIT_CONFIRM: Color = Color(1.0, 0.36, 0.30, 1.0)
 const THREAT_HIT_CONFIRM_DURATION_SEC: float = 0.20
 const THREAT_STRIKE_CUE_OFFSET_X: float = 18.0
 const THREAT_STRIKE_CUE_Y: float = -20.0
+const DODGE_CUE_DURATION_SEC: float = 0.18
+const DODGE_CUE_OFFSET_X: float = 12.0
+const DODGE_CUE_Y: float = -14.0
+const COLOR_DODGE_TRAIL: Color = Color(0.82, 0.94, 1.0, 0.78)
 
 var threat_actor: Node2D = null
 var threat_sprite: Sprite2D = null
@@ -65,6 +69,9 @@ var impact_bar_v: ColorRect = null
 var threat_hit_confirm_cue: Node2D = null
 var threat_hit_bar_h: ColorRect = null
 var threat_hit_bar_v: ColorRect = null
+var player_dodge_cue: Node2D = null
+var dodge_streak_top: ColorRect = null
+var dodge_streak_bottom: ColorRect = null
 
 var _visual_profiles: Dictionary = {}
 var _threat_slots: Dictionary = {} # threat_id -> slot dict
@@ -77,6 +84,7 @@ var _attack_cue_remaining: float = 0.0
 var _attack_cue_facing: int = 1
 var _impact_cue_remaining: float = 0.0
 var _threat_hit_confirm_remaining: float = 0.0
+var _dodge_cue_remaining: float = 0.0
 var _recoil_remaining: float = 0.0
 var _recoil_dir: int = 1
 var _recoil_target_id: String = ""
@@ -307,6 +315,27 @@ func _restore_primary_accessors() -> void:
 		threat_hit_bar_v.color = COLOR_THREAT_HIT_CONFIRM
 		threat_hit_confirm_cue.add_child(threat_hit_bar_v)
 
+	if player_dodge_cue == null:
+		player_dodge_cue = Node2D.new()
+		player_dodge_cue.name = "PlayerDodgeCue"
+		player_dodge_cue.visible = false
+		player_dodge_cue.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(player_dodge_cue)
+
+		dodge_streak_top = ColorRect.new()
+		dodge_streak_top.name = "DodgeStreakTop"
+		dodge_streak_top.position = Vector2(-10.0, -4.0)
+		dodge_streak_top.size = Vector2(10.0, 2.0)
+		dodge_streak_top.color = COLOR_DODGE_TRAIL
+		player_dodge_cue.add_child(dodge_streak_top)
+
+		dodge_streak_bottom = ColorRect.new()
+		dodge_streak_bottom.name = "DodgeStreakBottom"
+		dodge_streak_bottom.position = Vector2(-6.0, 2.0)
+		dodge_streak_bottom.size = Vector2(8.0, 2.0)
+		dodge_streak_bottom.color = COLOR_DODGE_TRAIL
+		player_dodge_cue.add_child(dodge_streak_bottom)
+
 
 func _make_ward_post(post_name: String, world_x: float) -> ColorRect:
 	var post := ColorRect.new()
@@ -409,6 +438,25 @@ func is_threat_hit_confirm_visible() -> bool:
 	return threat_hit_confirm_cue != null and threat_hit_confirm_cue.visible
 
 
+func is_dodge_cue_visible() -> bool:
+	return player_dodge_cue != null and player_dodge_cue.visible
+
+
+func get_dodge_cue_position() -> Vector2:
+	if player_dodge_cue == null:
+		return Vector2.ZERO
+	return player_dodge_cue.position
+
+
+func trigger_player_dodge_cue(start_x: float, dodge_dir: int) -> void:
+	_ensure_nodes()
+	var norm_dir: int = -1 if dodge_dir < 0 else 1
+	_dodge_cue_remaining = DODGE_CUE_DURATION_SEC
+	player_dodge_cue.position = Vector2(roundf(start_x - float(norm_dir) * DODGE_CUE_OFFSET_X), DODGE_CUE_Y)
+	player_dodge_cue.scale = Vector2(float(norm_dir), 1.0)
+	player_dodge_cue.visible = true
+
+
 func is_threat_telegraph_visible(threat_id: String = "") -> bool:
 	if not threat_id.is_empty():
 		if not _threat_slots.has(threat_id):
@@ -507,6 +555,10 @@ func _tick_transient_cues(delta: float) -> void:
 		_threat_hit_confirm_remaining = maxf(0.0, _threat_hit_confirm_remaining - dt)
 	if threat_hit_confirm_cue != null:
 		threat_hit_confirm_cue.visible = _threat_hit_confirm_remaining > 0.0
+	if _dodge_cue_remaining > 0.0:
+		_dodge_cue_remaining = maxf(0.0, _dodge_cue_remaining - dt)
+	if player_dodge_cue != null:
+		player_dodge_cue.visible = _dodge_cue_remaining > 0.0
 	if _recoil_remaining > 0.0:
 		_recoil_remaining = maxf(0.0, _recoil_remaining - dt)
 
