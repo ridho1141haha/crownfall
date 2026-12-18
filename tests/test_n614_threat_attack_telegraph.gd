@@ -211,7 +211,8 @@ func _process(_delta: float) -> bool:
 		eg.player.global_position.x = x_before_hit - 24.0
 		eg._update_night_survival(0.05) # Enter WINDUP
 		_check(surv.get_threat_attack_state(tid) == EldergroveNightSurvival.ThreatAttackState.WINDUP, "Threat re-enters WINDUP cleanly after recovery")
-		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_WINDUP_SEC + 0.05) # Execute HIT
+		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_WINDUP_SEC - 0.04) # Advance near end of windup
+		eg._update_night_survival(0.06) # Execute HIT with normal frame-scale delta so 0.20s hit-confirm cue is active
 		_check(_executed_hits == 1 and _hit_signals == 1, "Confirmed hit executes when player stays within execution range")
 		_check(surv.get_player_vitality() == vit_before - 1, "Confirmed hit applies exactly 1 damage through existing vitality system")
 		_check(surv.is_player_invulnerable(), "Confirmed hit activates existing player invulnerability")
