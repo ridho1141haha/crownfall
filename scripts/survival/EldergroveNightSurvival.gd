@@ -693,14 +693,14 @@ func get_status_text() -> String:
 	if not is_encounter_active():
 		return ""
 	var active_cnt: int = get_active_threat_count()
-	var count_prefix: String = "(%d active) " % active_cnt if active_cnt > 1 else ""
+	var count_prefix: String = " (%d active)" % active_cnt if active_cnt > 1 else ""
 	if camp_breached:
-		return "Night Threat %s: %s BREACHED First Camp!" % [count_prefix, get_threat_display_name(threat_class)]
+		return "Night Threat%s: %s BREACHED First Camp!" % [count_prefix, get_threat_display_name(threat_class)]
 	if is_threat_staggered():
-		return "Ward Pulse %s: %s repelled and staggered!" % [count_prefix, get_threat_display_name(threat_class)]
+		return "Ward Pulse%s: %s repelled and staggered!" % [count_prefix, get_threat_display_name(threat_class)]
 	if threat_blocked:
-		return "Night Threat %s: %s held outside First Camp." % [count_prefix, get_threat_display_name(threat_class)]
-	return "Night Threat %s: %s approaching (x=%.0f)" % [count_prefix, get_threat_display_name(threat_class), threat_x]
+		return "Night Threat%s: %s held outside First Camp." % [count_prefix, get_threat_display_name(threat_class)]
+	return "Night Threat%s: %s approaching (x=%.0f)" % [count_prefix, get_threat_display_name(threat_class), threat_x]
 
 
 func to_save_node_states(camp_built: bool = false) -> Dictionary:

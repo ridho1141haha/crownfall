@@ -57,6 +57,7 @@ var impact_bar_v: ColorRect = null
 var _visual_profiles: Dictionary = {}
 var _threat_slots: Dictionary = {} # threat_id -> slot dict
 var _primary_slot_id: String = ""
+var _base_primary_slot: Dictionary = {}
 var _has_valid_texture: bool = false
 var _anim_elapsed: float = 0.0
 var _last_visual_state: String = "hidden"
@@ -155,13 +156,19 @@ func _create_actor_slot(slot_name: String) -> Dictionary:
 
 
 func _ensure_nodes() -> void:
-	if threat_actor == null:
-		var primary_slot: Dictionary = _create_actor_slot("ThreatActor")
-		threat_actor = primary_slot["actor"] as Node2D
-		threat_sprite = primary_slot["sprite"] as Sprite2D
-		threat_label = primary_slot["label"] as Label
-		brute_hp_bg = primary_slot["hp_bg"] as ColorRect
-		brute_hp_fill = primary_slot["hp_fill"] as ColorRect
+	if _base_primary_slot.is_empty():
+		_base_primary_slot = _create_actor_slot("ThreatActor")
+		_restore_primary_accessors()
+
+
+func _restore_primary_accessors() -> void:
+	if _base_primary_slot.is_empty():
+		return
+	threat_actor = _base_primary_slot["actor"] as Node2D
+	threat_sprite = _base_primary_slot["sprite"] as Sprite2D
+	threat_label = _base_primary_slot["label"] as Label
+	brute_hp_bg = _base_primary_slot["hp_bg"] as ColorRect
+	brute_hp_fill = _base_primary_slot["hp_fill"] as ColorRect
 
 	if left_ward_post == null:
 		var left_x: float = roundf(EldergroveNightSurvival.CAMP_CENTER_X - EldergroveNightSurvival.CAMP_PROTECTION_RADIUS)
@@ -381,23 +388,24 @@ func _tick_transient_cues(delta: float) -> void:
 
 func set_threat_hidden() -> void:
 	_ensure_nodes()
-	threat_actor.visible = false
-	if ward_pulse_bar != null:
+	if threat_actor != null and is_instance_valid(threat_actor):
+		threat_actor.visible = false
+	if ward_pulse_bar != null and is_instance_valid(ward_pulse_bar):
 		ward_pulse_bar.visible = false
-	if brute_hp_bg != null:
+	if brute_hp_bg != null and is_instance_valid(brute_hp_bg):
 		brute_hp_bg.visible = false
-	if brute_hp_fill != null:
+	if brute_hp_fill != null and is_instance_valid(brute_hp_fill):
 		brute_hp_fill.visible = false
 	for sid: String in _threat_slots.keys():
 		var slot: Dictionary = _threat_slots[sid] as Dictionary
 		var actor: Node2D = slot.get("actor", null) as Node2D
 		var hp_bg: ColorRect = slot.get("hp_bg", null) as ColorRect
 		var hp_fill: ColorRect = slot.get("hp_fill", null) as ColorRect
-		if actor != null:
+		if actor != null and is_instance_valid(actor):
 			actor.visible = false
-		if hp_bg != null:
+		if hp_bg != null and is_instance_valid(hp_bg):
 			hp_bg.visible = false
-		if hp_fill != null:
+		if hp_fill != null and is_instance_valid(hp_fill):
 			hp_fill.visible = false
 	_anim_elapsed = 0.0
 	_last_visual_state = "hidden"
@@ -438,14 +446,14 @@ func _get_or_assign_slot(threat_id: String, index: int) -> Dictionary:
 	if _threat_slots.has(threat_id):
 		return _threat_slots[threat_id] as Dictionary
 	var slot: Dictionary
-	if index == 0 and _primary_slot_id.is_empty():
+	if index == 0 and _primary_slot_id.is_empty() and not _base_primary_slot.is_empty():
 		_primary_slot_id = threat_id
 		slot = {
-			"actor": threat_actor,
-			"sprite": threat_sprite,
-			"label": threat_label,
-			"hp_bg": brute_hp_bg,
-			"hp_fill": brute_hp_fill,
+			"actor": _base_primary_slot["actor"],
+			"sprite": _base_primary_slot["sprite"],
+			"label": _base_primary_slot["label"],
+			"hp_bg": _base_primary_slot["hp_bg"],
+			"hp_fill": _base_primary_slot["hp_fill"],
 			"loaded_archetype": "",
 			"has_valid_texture": false,
 		}
@@ -456,16 +464,19 @@ func _get_or_assign_slot(threat_id: String, index: int) -> Dictionary:
 
 
 func _cleanup_stale_slots(active_ids: Dictionary) -> void:
+	var base_actor: Node2D = _base_primary_slot.get("actor", null) as Node2D
 	var to_remove: Array[String] = []
 	for sid: String in _threat_slots.keys():
 		if active_ids.has(sid):
 			continue
 		var slot: Dictionary = _threat_slots[sid] as Dictionary
 		var actor: Node2D = slot.get("actor", null) as Node2D
-		if actor == threat_actor:
-			actor.visible = false
-			_primary_slot_id = ""
-		elif actor != null:
+		if actor == base_actor:
+			if actor != null and is_instance_valid(actor):
+				actor.visible = false
+			if _primary_slot_id == sid:
+				_primary_slot_id = ""
+		elif actor != null and is_instance_valid(actor):
 			actor.queue_free()
 		to_remove.append(sid)
 	for sid: String in to_remove:
@@ -479,6 +490,8 @@ func sync_from_survival(survival: EldergroveNightSurvival, player_x: float, camp
 	if survival == null or not survival.is_encounter_active():
 		_recoil_remaining = 0.0
 		_recoil_target_id = ""
+		_cleanup_stale_slots({})
+		_restore_primary_accessors()
 		set_threat_hidden()
 		set_perimeter_visible(protection_active, COLOR_WARD_IDLE)
 		return

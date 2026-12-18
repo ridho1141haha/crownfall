@@ -131,6 +131,7 @@ func _process(_delta: float) -> bool:
 		_check(String(list3[0]["id"]) != String(list3[1]["id"]) and not is_equal_approx(float(list3[0]["x"]), float(list3[1]["x"])), "Each threat has an independent ID and position")
 		_check(int(list3[0]["hp"]) == 2 and int(list3[1]["hp"]) == 2, "Each Ordinary Threat starts with independent 2/2 HP")
 		_check(pres.get_visible_threat_count() == 2, "Presenter renders two independent threat actors")
+		_check(not surv.get_status_text().contains(" :"), "Multi-threat status text has clean punctuation without stray spaces")
 
 		# 2. Nearest-eligible melee targeting + single-target damage + shared cooldown
 		# Place threats close (e.g. player at x=695 facing right: threat 0 is at ~670 behind, threat 1 is at ~730 ahead)
@@ -199,14 +200,25 @@ func _process(_delta: float) -> bool:
 			eg._update_night_survival(0.05)
 		_check(_retreat_signals == 1 and eg.ledger.get_amount(&"gold") == 1 and is_equal_approx(eg.player.global_position.x, EldergroveForestArrival.CAMP_SITE_X), "Overwhelmed retreat and 1 Gold penalty remain intact")
 
+		# Defeat primary threat[0] FIRST while threat[1] survives -> verify presenter slot lifecycle stays valid across nights
+		eg._update_night_survival(0.5)
+		var d4_t0_id: String = String(surv.threats[0]["id"])
+		var d4_hit1: Dictionary = eg.try_attack_threat(float(surv.threats[0]["x"]) - 10.0, 1)
+		eg._update_night_survival(0.5)
+		var d4_kill0: Dictionary = eg.try_attack_threat(float(surv.threats[0]["x"]) - 10.0, 1)
+		_check(bool(d4_hit1.get("ok", false)) and bool(d4_kill0.get("defeated", false)) and String(d4_kill0["target_id"]) == d4_t0_id, "Day 4 primary threat[0] defeated first while threat[1] survives")
+		_check(pres.get_visible_threat_count() == 1 and is_instance_valid(pres.threat_actor), "Presenter keeps surviving threat visible and primary actor valid after threat[0] defeat")
+
 		# Sunrise resolves active multi-threat Day 4 encounter once
 		eg.time_manager.advance_time(eg.time_manager.get_current_phase_duration() - eg.time_manager.phase_elapsed + 1.0)
 		_check(eg.time_manager.current_day == 5 and not surv.is_encounter_active() and _resolved_signals == 2 and surv.is_day_resolved(4), "Sunrise resolves active multi-threat encounter exactly once")
+		_check(is_instance_valid(pres.threat_actor) and pres.get_visible_threat_count() == 0, "Presenter cleans up stale slots and restores base primary actor after resolution")
 
 		# 4. Day 5 Breach-Capable Gloom Brute: single threat, breaches once (-1 integrity), repair [F] works
 		eg.time_manager.advance_time(eg.time_manager.get_current_phase_duration() - eg.time_manager.phase_elapsed + eg.time_manager.sunset_duration + EldergroveNightSurvival.ENCOUNTER_START_OFFSET_SEC)
 		eg._update_night_survival(0.1)
 		_check(surv.get_total_threat_count() == 1 and surv.threat_class == EldergroveNightSurvival.ThreatClass.BREACH_CAPABLE, "Day 5 spawns single Gloom Brute")
+		_check(is_instance_valid(pres.threat_actor) and pres.get_visible_threat_count() == 1 and not surv.get_status_text().contains(" :"), "Day 5 single-threat reuses primary slot cleanly and formats status text without stray space")
 		for _i: int in range(30):
 			eg._update_night_survival(0.5)
 		_check(surv.camp_breached and eg.get_camp_integrity() == 2, "Gloom Brute breaches once and damages First Camp (3 -> 2)")
