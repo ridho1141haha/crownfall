@@ -58,12 +58,16 @@ func _notification(what: int) -> void:
 		stream_paused = false
 
 
-func _exit_tree() -> void:
+func stop_ambient() -> void:
 	set_process(false)
 	_started = false
 	_generator_playback = null
 	stop()
 	stream = null
+
+
+func _exit_tree() -> void:
+	stop_ambient()
 
 
 func is_ambient_ready() -> bool:
