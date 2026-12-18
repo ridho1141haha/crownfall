@@ -34,6 +34,11 @@ jobs:
             "assets/audio/sfx_bow.wav"
             "assets/audio/sfx_sunset.wav"
             "assets/audio/sfx_night.wav"
+            "assets/audio/sfx_dodge.wav"
+            "assets/audio/sfx_threat_windup.wav"
+            "assets/audio/sfx_threat_attack.wav"
+            "assets/audio/sfx_evade.wav"
+            "assets/audio/sfx_threat_defeat.wav"
           )
           missing=0
           for asset in "${REQUIRED_ASSETS[@]}"; do
@@ -114,7 +119,8 @@ jobs:
             "PASS: All .* N612 Multi-Threat Encounters" \
             "PASS: All .* N613 Mixed-Archetype Encounters" \
             "PASS: All .* N614 Threat Attack Telegraph" \
-            "PASS: All .* N615 Player Dodge & Evasion"; do
+            "PASS: All .* N615 Player Dodge & Evasion" \
+            "PASS: All .* N616 Eldergrove Combat Audio"; do
             grep -q "${marker}" /tmp/crownfall_run_all.log || { echo "MISSING REQUIRED COVERAGE MARKER: ${marker}"; exit 1; }
           done
           echo "COVERAGE GATE OK: all ${EXPECTED_COUNT} sandboxed Godot steps ran with failed=0 skipped=0."

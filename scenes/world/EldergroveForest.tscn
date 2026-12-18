@@ -217,3 +217,5 @@ horizontal_alignment = 1
 [node name="PauseMenu" type="CanvasLayer" parent="."]
 layer = 10
 script = ExtResource("8_pause_menu")
+
+[node name="SFXPlayer" type="AudioStreamPlayer" parent="."]

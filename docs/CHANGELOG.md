@@ -7,6 +7,16 @@ This changelog records repository changes that actually occurred. Planned featur
 
 ---
 
+## [2026-12-18] N6.16: Eldergrove Combat Audio Feedback
+
+**Type:** Gameplay combat audio presentation milestone slice (N6.16)
+**Branch:** `feature/n616-eldergrove-combat-audio`
+
+- Added 5 deterministic procedural 16-bit PCM WAV assets (`sfx_dodge.wav`, `sfx_threat_windup.wav`, `sfx_threat_attack.wav`, `sfx_evade.wav`, `sfx_threat_defeat.wav`) via `scripts/tools/generate_sfx_assets.py` (preserving all 6 existing Forgotten Shore WAVs) and reused `sfx_hit.wav` for confirmed hit impacts.
+- Reused the existing `ShoreFX` + `SFXPlayer` (`AudioStreamPlayer`) architecture in `scenes/world/EldergroveForest.tscn` and `scripts/world/EldergroveForestArrival.gd` instead of creating a parallel audio system, enhancing `scripts/world/ShoreFX.gd` with pause/teardown guards, missing-stream safety, `AudioStreamWAV.load_from_file` fallback, per-SFX anti-spam throttling, and clean `detach()` lifecycle cleanup.
+- Wired Eldergrove combat audio strictly to authoritative signals (`PlayerController.dodge_started`, `EldergroveNightSurvival.threat_attack_windup_started`, `threat_attack_executed`, `player_hit_by_threat`, `threat_health_changed`, `threat_defeated`) with zero per-frame polling, distinct `EVADED` (`sfx_evade`) vs `BLOCKED_BY_INVULNERABILITY` (`sfx_threat_attack`) outcomes, and zero hit audio on rejected or missed attacks.
+- Added `tests/test_n616_eldergrove_combat_audio.gd` (registered in `tests/run_all.sh` and `.github/workflows/godot-ci.yml`), updated `docs/narrative/N5_IMPLEMENTATION_ROADMAP.md` (marking N6.15 merged on `main` @ `ed2515c` and recording N6.16), and added `docs/narrative/N616_IMPLEMENTATION_REPORT.md` while keeping `SaveManager` schema strictly v2.
+
 ## [2026-12-18] N6.15: Player Dodge & Evasion
 
 **Type:** Gameplay combat mobility & evasion milestone slice (N6.15)
