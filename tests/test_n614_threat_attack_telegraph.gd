@@ -290,13 +290,13 @@ func _process(_delta: float) -> bool:
 		var surv: EldergroveNightSurvival = eg.night_survival
 		var pres: EldergroveThreatPresenter = eg.threat_presenter
 
-		var day5_hits: int = 0
-		var day5_breaches: int = 0
+		_hit_signals = 0
+		_breach_signals = 0
 		surv.player_hit_by_threat.connect(func(_d: int, _cv: int, _mv: int, _kb: int) -> void:
-			day5_hits += 1
+			_hit_signals += 1
 		)
 		surv.camp_protection_breached.connect(func(_d: int, _a: String, _x: float) -> void:
-			day5_breaches += 1
+			_breach_signals += 1
 		)
 
 		_check(bool(eg.try_interact_at(EldergroveForestArrival.CAMP_SITE_X).get("ok", false)), "Constructed First Camp for Day 5 N6.14 checks")
@@ -328,29 +328,29 @@ func _process(_delta: float) -> bool:
 		for _i: int in range(10):
 			eg.player.global_position.x = mid_pair_x # Keep player in range despite knockback so second threat's strike lands during invuln
 			eg._update_night_survival(0.10)
-		_check(day5_hits == 1 and surv.get_player_vitality() == vit_before_pair - 1, "Shared player invulnerability prevents repeated damage from simultaneous threats")
+		_check(_hit_signals == 1 and surv.get_player_vitality() == vit_before_pair - 1, "Shared player invulnerability prevents repeated damage from simultaneous threats")
 
 		# 3) Gloom Brute retains First Camp breach behavior & can wind up/attack after breaching
 		eg.player.global_position.x = EldergroveNightSurvival.CAMP_CENTER_X
 		var integrity_before: int = surv.get_camp_integrity()
 		for _i: int in range(150):
 			eg._update_night_survival(0.10)
-			if day5_breaches > 0:
+			if _breach_signals > 0:
 				break
-		_check(day5_breaches == 1 and surv.camp_breached and surv.encounter_was_breached, "Gloom Brute retains First Camp breach behavior")
+		_check(_breach_signals == 1 and surv.camp_breached and surv.encounter_was_breached, "Gloom Brute retains First Camp breach behavior")
 		_check(surv.get_camp_integrity() == integrity_before - 1, "Gloom Brute breach still reduces First Camp integrity by 1")
 
 		# Continue ticking so breached Brute reaches player inside camp, winds up, and strikes
 		var brute_wound_up_in_camp: bool = false
-		var hits_before_camp_strike: int = day5_hits
+		var hits_before_camp_strike: int = _hit_signals
 		for _i: int in range(40):
 			eg._update_night_survival(0.10)
 			if surv.get_threat_attack_state(brute_id) == EldergroveNightSurvival.ThreatAttackState.WINDUP:
 				brute_wound_up_in_camp = true
-			if day5_hits > hits_before_camp_strike:
+			if _hit_signals > hits_before_camp_strike:
 				break
 		_check(brute_wound_up_in_camp, "Breached Gloom Brute winds up inside First Camp")
-		_check(day5_hits > hits_before_camp_strike, "Breached Gloom Brute executes committed attack inside First Camp")
+		_check(_hit_signals > hits_before_camp_strike, "Breached Gloom Brute executes committed attack inside First Camp")
 
 		# 4) Encounter resolution clears all attack states and hides all telegraphs
 		surv.resolve_encounter(true)
