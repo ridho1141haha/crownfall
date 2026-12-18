@@ -1,6 +1,6 @@
 # Crownfall — N5 Chapter I Implementation Roadmap
 
-**Status (updated 2026-12-18):** N5.0–N5.6 and N6.0–N6.15 (including N6.12-A breach-history hotfix, N6.13 mixed-archetype encounters, N6.14 telegraph & committed threat attacks, and N6.15 player dodge & evasion) are IMPLEMENTED & MERGED on `main` @ `ed2515c`; N6.16 (Eldergrove Combat Audio Feedback) is IMPLEMENTED on branch `feature/n616-eldergrove-combat-audio` (see [`N616_IMPLEMENTATION_REPORT.md`](N616_IMPLEMENTATION_REPORT.md)). Stage-3 vessel readiness != Set Sail != voyage != Eldergrove arrival.
+**Status (updated 2026-12-18):** N5.0–N5.6 and N6.0–N6.15 (including N6.12-A breach-history hotfix, N6.13 mixed-archetype encounters, N6.14 telegraph & committed threat attacks, and N6.15 player dodge & evasion) are IMPLEMENTED & MERGED on `main` @ `ed2515c`; N6.16 (Eldergrove Combat Audio Feedback) is IMPLEMENTED & MERGED on `main` @ `c58ce69`; N6.17 (Ward Pulse Audio Feedback) is implemented on branch `feature/n617-ward-pulse-audio` pending review (see [`N617_IMPLEMENTATION_REPORT.md`](N617_IMPLEMENTATION_REPORT.md)). Stage-3 vessel readiness != Set Sail != voyage != Eldergrove arrival.
 **Base `main` SHA audited:** `287feeb930870f39081740e373b097d81076f58c` (2026-11-20)
 **Owner decisions docket:** [`N5_OWNER_DECISIONS.md`](N5_OWNER_DECISIONS.md)
 **Candidate beat sheet (DRAFT / NON-CANON):** [`../CHAPTER_01_BEAT_SHEET.md`](../CHAPTER_01_BEAT_SHEET.md)
