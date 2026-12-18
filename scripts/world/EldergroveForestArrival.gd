@@ -68,12 +68,14 @@ const COMBAT_SFX_THREAT_ATTACK: String = "sfx_threat_attack"
 const COMBAT_SFX_PLAYER_HIT: String = "sfx_hit"
 const COMBAT_SFX_EVADE: String = "sfx_evade"
 const COMBAT_SFX_THREAT_DEFEAT: String = "sfx_threat_defeat"
+const COMBAT_SFX_WARD_PULSE: String = "sfx_ward_pulse"
 const SFX_MIN_INTERVAL_DODGE_SEC: float = 0.08
 const SFX_MIN_INTERVAL_WINDUP_SEC: float = 0.16
 const SFX_MIN_INTERVAL_ATTACK_SEC: float = 0.12
 const SFX_MIN_INTERVAL_HIT_SEC: float = 0.12
 const SFX_MIN_INTERVAL_EVADE_SEC: float = 0.14
 const SFX_MIN_INTERVAL_DEFEAT_SEC: float = 0.15
+const SFX_MIN_INTERVAL_WARD_PULSE_SEC: float = 0.22
 
 const ELDERGROVE_NODES: Array[Dictionary] = [
 	{
@@ -767,6 +769,10 @@ func get_combat_fx() -> ShoreFX:
 	return fx
 
 
+func _on_camp_defense_activated(_day_number: int, _threat_class: int, _repelled_breach: bool) -> void:
+	_play_combat_sfx(COMBAT_SFX_WARD_PULSE, SFX_MIN_INTERVAL_WARD_PULSE_SEC)
+
+
 func _on_player_dodge_started(start_x: float, dodge_dir: int) -> void:
 	if threat_presenter != null and is_instance_valid(threat_presenter):
 		threat_presenter.trigger_player_dodge_cue(start_x, dodge_dir)
@@ -829,6 +835,8 @@ func _wire_gameplay_connections() -> void:
 	if not player.dodge_started.is_connected(_on_player_dodge_started):
 		player.dodge_started.connect(_on_player_dodge_started)
 	_connect_night_survival_signals()
+	if not camp_defense_activated.is_connected(_on_camp_defense_activated):
+		camp_defense_activated.connect(_on_camp_defense_activated)
 	_signals_connected = true
 
 
