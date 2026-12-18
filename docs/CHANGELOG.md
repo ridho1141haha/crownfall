@@ -7,6 +7,16 @@ This changelog records repository changes that actually occurred. Planned featur
 
 ---
 
+## [2026-12-18] N6.15: Player Dodge & Evasion
+
+**Type:** Gameplay combat mobility & evasion milestone slice (N6.15)
+**Branch:** `feature/n615-player-dodge-evasion`
+
+- Added dedicated `dodge` input action (`Shift` and `L`, no key echo) in `project.godot` and implemented deterministic horizontal dodge mechanics inside `scripts/player/Player.gd` with centralized tuning constants (`DODGE_SPEED = 420.0`, `DODGE_DURATION_SEC = 0.22`, `DODGE_DEFENSE_WINDOW_SEC = 0.12`, `DODGE_COOLDOWN_SEC = 0.85`), movement-input directional priority with facing fallback, `PlayerControlLock`/pause gating, and large-delta distance/cooldown clamping.
+- Integrated the short dodge defensive window cleanly into `scripts/survival/EldergroveNightSurvival.gd` (`tick(..., player_dodge_defensive)`) so timely dodges classify as `ThreatAttackOutcome.EVADED` without altering shared hit/retreat invulnerability, dealing enemy damage/stagger, or retroactively canceling executed attacks.
+- Wired `PlayerController.dodge_started` and transient `reset_dodge_state()` lifecycle resets (spawn, Continue/load, hit knockback, overwhelmed retreat, scene teardown) in `scripts/world/EldergroveForestArrival.gd`, and added an integer-aligned nearest-neighbor pixel-art `PlayerDodgeCue` (`0.18s`) in `scripts/survival/EldergroveThreatPresenter.gd`.
+- Added `tests/test_n615_player_dodge_evasion.gd` (registered in `tests/run_all.sh` and `.github/workflows/godot-ci.yml`), updated `docs/narrative/N5_IMPLEMENTATION_ROADMAP.md` (marking N6.14 merged on `main` @ `22ecd95` and recording N6.15), and added `docs/narrative/N615_IMPLEMENTATION_REPORT.md` while keeping `SaveManager` schema strictly v2.
+
 ## [2026-12-18] N6.14: Telegraph & Committed Threat Attacks
 
 **Type:** Gameplay & combat readability milestone slice (N6.14)

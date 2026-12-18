@@ -1,6 +1,6 @@
 # Crownfall — N5 Chapter I Implementation Roadmap
 
-**Status (updated 2026-12-18):** N5.0–N5.6 and N6.0–N6.13 (including N6.12-A breach-history hotfix and N6.13 mixed-archetype encounters) are IMPLEMENTED & MERGED on `main` @ `315539d`; N6.14 (Telegraph & Committed Threat Attacks) is IMPLEMENTED on branch `feature/n614-threat-attack-telegraph` (see [`N614_IMPLEMENTATION_REPORT.md`](N614_IMPLEMENTATION_REPORT.md)). Stage-3 vessel readiness != Set Sail != voyage != Eldergrove arrival.
+**Status (updated 2026-12-18):** N5.0–N5.6 and N6.0–N6.14 (including N6.12-A breach-history hotfix, N6.13 mixed-archetype encounters, and N6.14 telegraph & committed threat attacks) are IMPLEMENTED & MERGED on `main` @ `22ecd95`; N6.15 (Player Dodge & Evasion) is IMPLEMENTED on branch `feature/n615-player-dodge-evasion` (see [`N615_IMPLEMENTATION_REPORT.md`](N615_IMPLEMENTATION_REPORT.md)). Stage-3 vessel readiness != Set Sail != voyage != Eldergrove arrival.
 **Base `main` SHA audited:** `287feeb930870f39081740e373b097d81076f58c` (2026-11-20)
 **Owner decisions docket:** [`N5_OWNER_DECISIONS.md`](N5_OWNER_DECISIONS.md)
 **Candidate beat sheet (DRAFT / NON-CANON):** [`../CHAPTER_01_BEAT_SHEET.md`](../CHAPTER_01_BEAT_SHEET.md)

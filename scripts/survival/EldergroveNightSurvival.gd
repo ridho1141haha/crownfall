@@ -622,7 +622,7 @@ func apply_camp_defense_pulse(camp_built: bool) -> Dictionary:
 	}
 
 
-func tick(delta: float, player_x: float, camp_built: bool) -> void:
+func tick(delta: float, player_x: float, camp_built: bool, player_dodge_defense_remaining: float = 0.0) -> void:
 	if delta <= 0.0:
 		return
 	if attack_cooldown_remaining > 0.0:
@@ -664,6 +664,7 @@ func tick(delta: float, player_x: float, camp_built: bool) -> void:
 		var shielded_by_camp: bool = tc == ThreatClass.ORDINARY and is_x_inside_camp_protection(player_x, camp_built)
 
 		if atk_state == ThreatAttackState.WINDUP:
+			var time_until_strike: float = atk_timer
 			atk_timer = maxf(0.0, atk_timer - delta)
 			if atk_timer > 0.0:
 				t["attack_timer"] = atk_timer
@@ -673,9 +674,15 @@ func tick(delta: float, player_x: float, camp_built: bool) -> void:
 			# Execute committed strike once and enter ATTACK state before RECOVERY (single transition per tick prevents timer underflow / large-delta double hits)
 			var exec_dist: float = absf(tx - player_x)
 			var in_strike_range: bool = exec_dist <= THREAT_ATTACK_EXECUTION_RANGE and not shielded_by_camp
+			var dodge_active_at_strike: bool = player_dodge_defense_remaining > 0.0 and player_dodge_defense_remaining >= time_until_strike
 			var outcome: ThreatAttackOutcome = ThreatAttackOutcome.EVADED
 			if in_strike_range:
-				outcome = ThreatAttackOutcome.BLOCKED_BY_INVULNERABILITY if is_player_invulnerable() else ThreatAttackOutcome.HIT
+				if is_player_invulnerable():
+					outcome = ThreatAttackOutcome.BLOCKED_BY_INVULNERABILITY
+				elif dodge_active_at_strike:
+					outcome = ThreatAttackOutcome.EVADED
+				else:
+					outcome = ThreatAttackOutcome.HIT
 			var hit_confirmed: bool = outcome == ThreatAttackOutcome.HIT
 			t["attack_state"] = ThreatAttackState.ATTACK
 			t["attack_timer"] = THREAT_ATTACK_EXECUTION_SEC
