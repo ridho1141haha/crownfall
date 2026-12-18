@@ -73,6 +73,28 @@ def gen_tone(duration: float, freq_start: float, freq_end: float, amp: float = 0
     return out
 
 
+def gen_ward_pulse() -> list[float]:
+    """Generate the N6.17 cue with continuous phase across its two tones."""
+    out: list[float] = []
+    phase = 0.0
+    for duration, freq_start, freq_end, amp, wave_type in [
+        (0.07, 260.0, 520.0, 0.24, "tri"),
+        (0.11, 660.0, 990.0, 0.22, "sine"),
+    ]:
+        n = int(SAMPLE_RATE * duration)
+        for i in range(n):
+            t = i / max(1, n - 1)
+            freq = freq_start + (freq_end - freq_start) * t
+            phase += 2.0 * math.pi * freq / SAMPLE_RATE
+            env = (1.0 - t) ** 1.6
+            if wave_type == "tri":
+                val = 2.0 * abs(2.0 * ((phase / (2.0 * math.pi)) % 1.0) - 1.0) - 1.0
+            else:
+                val = math.sin(phase)
+            out.append(val * env * amp)
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate placeholder SFX WAV files.")
     parser.add_argument(
@@ -96,7 +118,7 @@ def main() -> None:
     evade = gen_tone(0.05, 520.0, 620.0, 0.24, 0.0, "sine") + gen_tone(0.08, 660.0, 780.0, 0.26, 0.0, "sine")
     threat_defeat = gen_tone(0.10, 240.0, 130.0, 0.34, 0.25, "square") + gen_tone(0.14, 130.0, 82.0, 0.30, 0.08, "tri")
     # N6.17 Ward Pulse activation: short, bright two-stage defensive shimmer.
-    ward_pulse = gen_tone(0.07, 260.0, 520.0, 0.24, 0.08, "tri") + gen_tone(0.11, 660.0, 990.0, 0.22, 0.0, "sine")
+    ward_pulse = gen_ward_pulse()
 
     outputs = {
         "sfx_coin.wav": coin,
