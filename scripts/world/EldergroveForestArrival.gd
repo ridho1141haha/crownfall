@@ -165,6 +165,8 @@ var fx: ShoreFX = null
 
 func _ready() -> void:
 	fx = ShoreFX.new(self, sfx_player, null)
+	if player != null:
+		player.footstep.connect(func() -> void: fx.play_sfx("sfx_step", 0.14))
 	resource_mgr.configure_nodes(ELDERGROVE_NODES)
 	_configure_player_bounds()
 	_place_player_at_spawn()
@@ -173,7 +175,8 @@ func _ready() -> void:
 	_wire_gameplay_connections()
 	_wire_clock_connections()
 	_apply_phase_visuals()
-	_sync_ambient_to_current_phase(true)
+	if not Engine.has_meta("crownfall_load_on_start") or not bool(Engine.get_meta("crownfall_load_on_start")):
+		_sync_ambient_to_current_phase(true)
 	_refresh_clock_hud()
 	if pause_menu != null:
 		pause_menu.bind_session(self)
@@ -435,6 +438,7 @@ func try_repair_first_camp(actor_x: float, ignore_debounce: bool = false) -> Dic
 	var new_int: int = int(res["new_integrity"])
 	var max_int: int = int(res["max_integrity"])
 	_set_feedback("First Camp repaired! (Integrity %d/%d, -2W)" % [new_int, max_int])
+	fx.play_sfx("sfx_repair")
 	camp_repaired.emit(new_int, max_int, int(CAMP_REPAIR_COST["wood"]))
 	return res
 
@@ -549,6 +553,7 @@ func try_interact_at(actor_x: float) -> Dictionary:
 		_refresh_gameplay_hud()
 		var msg: String = "Gathered %s" % String(node_def.get("label", target_id))
 		_set_feedback(msg)
+		fx.play_sfx("sfx_coin")
 		interaction_completed.emit(target_id, res_id, amount)
 		return res
 	if cmd == &"build_camp":
@@ -584,6 +589,7 @@ func try_build_first_camp(actor_x: float) -> Dictionary:
 	_refresh_camp_visuals()
 	_refresh_gameplay_hud()
 	_set_feedback("First Camp constructed!")
+	fx.play_sfx("sfx_build")
 	camp_constructed.emit(CAMP_SITE_ID, CAMP_BUILD_COST.duplicate())
 	return {"ok": true, "camp_id": CAMP_SITE_ID, "cost": CAMP_BUILD_COST.duplicate()}
 
@@ -651,6 +657,7 @@ func try_rest_at_camp(actor_x: float) -> Dictionary:
 	_refresh_clock_hud()
 	_refresh_resource_markers()
 	_set_feedback("Rested until sunrise — Day %d begins." % time_manager.current_day)
+	fx.play_sfx("sfx_rest")
 	camp_rest_completed.emit(prev_day, time_manager.current_day)
 	return {
 		"ok": true,
@@ -1207,6 +1214,7 @@ func _sync_ambient_to_current_phase(immediate: bool = false) -> void:
 	if time_manager == null or not is_instance_valid(time_manager):
 		return
 	ambient_player.set_ambient_phase(time_manager.current_phase, immediate)
+	get_node("/root/AudioManager").select(["day", "sunset", "night"][time_manager.current_phase])
 
 
 func _on_renewable_nodes_refreshed(refreshed_ids: Array[String]) -> void:
@@ -1229,6 +1237,8 @@ func _connect_night_survival_signals() -> void:
 
 
 func _on_threat_health_changed(_day_number: int, current_hp: int, _max_hp: int, damage: int) -> void:
+	if damage > 0:
+		fx.play_sfx("sfx_swing")
 	if current_hp > 0 and damage > 0:
 		_play_combat_sfx(COMBAT_SFX_PLAYER_HIT, SFX_MIN_INTERVAL_HIT_SEC)
 
@@ -1263,6 +1273,7 @@ func _on_night_threat_blocked(_day_number: int, _threat_x: float) -> void:
 
 
 func _on_camp_protection_breached(_day_number: int, _archetype: String, _threat_x: float) -> void:
+	fx.play_sfx("sfx_breach")
 	_refresh_camp_visuals()
 	if night_survival != null:
 		if night_survival.is_camp_compromised(_first_camp_built):
@@ -1298,6 +1309,7 @@ func _on_player_overwhelmed(day_number: int, _archetype: String) -> void:
 		_set_feedback("%sOverwhelmed! Retreated to safety (-1G)." % prefix)
 	else:
 		_set_feedback("%sOverwhelmed! Retreated to safety." % prefix)
+	fx.play_sfx("sfx_breach")
 	player_retreated.emit(day_number, gold_lost)
 
 
@@ -1339,6 +1351,7 @@ func _update_night_survival(delta: float) -> void:
 
 
 func _on_sunrise_reached(completed_day: int) -> void:
+	fx.play_sfx("sfx_dawn")
 	if completed_day <= 0 or completed_day <= _last_sunrise_completed_day:
 		return
 	_last_sunrise_completed_day = completed_day

@@ -10,6 +10,10 @@
 
 ---
 
+## Audio foundation and original score (N6.20)
+
+See the [audio implementation report](docs/audio/README.md) for playback, rendering and listening QA.
+
 ## Project Status
 
 **Document & Baseline Version:** 1.3  

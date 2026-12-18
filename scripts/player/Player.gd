@@ -1,6 +1,9 @@
 class_name PlayerController
 extends CharacterBody2D
 
+signal footstep
+var _stride := 0.0
+
 signal interaction_requested(player_x: float)
 signal upgrade_tier_requested(player_x: float)
 signal recruit_requested(player_x: float)
@@ -135,6 +138,11 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	global_position.x = clampf(global_position.x, min_bound_x, max_bound_x)
+	if is_on_floor():
+		_stride += absf(get_position_delta().x)
+		if _stride >= 54.0:
+			_stride = 0.0
+			footstep.emit()
 	_update_sprite_animation(delta, absf(direction) > 0.05)
 
 

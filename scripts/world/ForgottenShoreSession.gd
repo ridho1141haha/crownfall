@@ -100,9 +100,12 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	get_node("/root/AudioManager").select("shore")
 	EldergroveHandoffBridge.invalidate_pending("forgotten_shore_session_started")
 	var cam: Camera2D = (player.get_node_or_null("Camera2D") as Camera2D) if player != null else null
 	fx = ShoreFX.new(self, sfx_player, cam)
+	if player != null:
+		player.footstep.connect(func() -> void: fx.play_sfx("sfx_step", 0.14))
 	view = ShoreView.new(self)
 	building_mgr.register_forgotten_shore_expansion_plots()
 	_sync_resource_prompts_from_data()
@@ -306,6 +309,7 @@ func _flash_sprite(spr: CanvasItem, flash_col: Color = Color(2.0, 1.2, 1.2, 1.0)
 
 
 func _record_rejection(reason: String) -> void:
+	_play_sfx("sfx_error")
 	_last_rejection_reason = reason
 	feedback_message.emit(reason)
 
@@ -486,7 +490,7 @@ func execute_world_command(actor_id: String, command: StringName, target_id: Str
 			ok = bool(bres.get("ok", false))
 			if ok:
 				_sync_hearth_visuals()
-				_play_sfx("sfx_sunset")
+				_play_sfx("sfx_fire")
 				_spawn_payment_fly(HearthSystem.BOOST_COST, actor_x, HearthSystem.HEARTH_POSITION_X)
 				_spawn_floating_text(0.0, "STOKED!", Color(1.0, 0.85, 0.4, 1.0))
 				feedback_message.emit("Fire stoked! Light radius +30%% and burn +2 DPS for %.0f seconds!" % HearthSystem.BOOST_DURATION_SEC)
@@ -533,7 +537,7 @@ func execute_world_command(actor_id: String, command: StringName, target_id: Str
 				flare_active_timer = flare_duration
 				flare_cooldown_timer = 25.0
 				ok = true
-				_play_sfx("sfx_sunset")
+				_play_sfx("sfx_fire")
 				_spawn_payment_fly({"wood": 1}, actor_x, HearthSystem.HEARTH_POSITION_X)
 				_spawn_floating_text(actor_x, "KINDLE FLARE +50%!", Color(1.0, 0.82, 0.35, 1.0))
 				feedback_message.emit("Kindle Flare active! Hearth burn & Watchtower dmg +50%% for %.0fs!" % flare_duration)
@@ -847,10 +851,10 @@ func _on_specialist_discovered(specialist_id: String) -> void:
 
 
 func _on_specialist_recruited(specialist_id: String) -> void:
+	_play_sfx("sfx_recruit")
 	var name_txt: String = specialists.get_display_name(specialist_id)
 	if name_txt.is_empty():
 		name_txt = specialist_id
-	_play_sfx("sfx_coin")
 	_spawn_floating_text(specialists.get_world_x(specialist_id), "%s joined!" % name_txt, Color(0.6, 0.95, 0.85, 1.0))
 	feedback_message.emit("%s joined the kingdom!" % name_txt)
 

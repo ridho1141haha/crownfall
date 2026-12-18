@@ -1,0 +1,52 @@
+extends SceneTree
+
+var failed := false
+
+
+func _init() -> void:
+	run.call_deferred()
+
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		failed = true
+		printerr("TEST FAILURE: ", message)
+
+
+func run() -> void:
+	var director := root.get_node("AudioManager")
+	for bus in ["Music", "Ambient", "SFX", "Combat", "World", "UI"]:
+		_check(AudioServer.get_bus_index(bus) >= 0, bus)
+	var anchor := AudioStreamPlayer.new()
+	director.add_child(anchor)
+	var pool := AudioVoicePool.new(anchor, 2)
+	_check(not pool.trigger("missing"), "missing event")
+	_check(pool.trigger("sfx_coin") and pool.trigger("sfx_build"), "overlap")
+	_check(pool.trigger("sfx_hit") and pool.trigger("sfx_threat_windup"), "critical replacement")
+	_check(not pool.trigger("sfx_coin"), "protect critical voices")
+	_check(pool.players.all(func(p): return p.playing and p.bus == &"Combat"), "routing")
+	director.select("day")
+	var first: AudioStreamPlayer = director.music[0]
+	director.select("day")
+	_check(first.playing and not director.music[1].playing, "idempotence")
+	director.select("night")
+	_check(first.playing and director.music[1].playing, "crossfade")
+	paused = true
+	await process_frame
+	_check(first.stream_paused and director.ui.trigger("sfx_click"), "pause")
+	paused = false
+	director.select("sunset")
+	await create_timer(2.3).timeout
+	_check(director.music.filter(func(p): return p.playing).size() == 1, "single music")
+	_check(director.environment.filter(func(p): return p.playing).size() == 1, "single ambience")
+	director.set_level("Music", 0)
+	_check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "mute")
+	director.set_level("Music", 1)
+	pool.release()
+	_check(pool.players.is_empty() and not anchor.playing, "teardown")
+	anchor.queue_free()
+	director.stop_all()
+	await create_timer(0.25).timeout
+	if not failed:
+		print("PASS: audio foundation")
+	quit(1 if failed else 0)

@@ -37,6 +37,7 @@ func toggle_pause() -> void:
 	if get_tree() == null:
 		return
 	var next_paused: bool = not get_tree().paused
+	get_node("/root/AudioManager").ui.trigger("sfx_click")
 	get_tree().paused = next_paused
 	visible = next_paused
 	if next_paused:
@@ -143,6 +144,24 @@ func _build_ui() -> void:
 	_volume_slider.value = 1.0
 	_volume_slider.value_changed.connect(_on_volume_changed)
 	_settings_box.add_child(_volume_slider)
+	var director := get_node("/root/AudioManager")
+	for key in director.GAINS:
+		var row := HBoxContainer.new()
+		var label := Label.new()
+		label.text = key
+		label.custom_minimum_size.x = 100
+		row.add_child(label)
+		var slider := HSlider.new()
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.value = director.levels[key]
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.value_changed.connect(func(value: float) -> void:
+			director.set_level(key, value)
+			_save_settings()
+		)
+		row.add_child(slider)
+		_settings_box.add_child(row)
 
 	_fullscreen_check = CheckButton.new()
 	_fullscreen_check.text = "Fullscreen"
@@ -253,6 +272,9 @@ func _do_return_to_main_menu() -> void:
 
 func _save_settings() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
+	var director := get_node("/root/AudioManager")
+	for key in director.GAINS:
+		cfg.set_value("audio", key, director.levels[key])
 	cfg.set_value("audio", "master_volume", _volume_slider.value if _volume_slider != null else 1.0)
 	cfg.set_value("display", "fullscreen", _fullscreen_check.button_pressed if _fullscreen_check != null else false)
 	cfg.save(SETTINGS_PATH)

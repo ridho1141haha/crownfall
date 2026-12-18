@@ -8,7 +8,7 @@ extends AudioStreamPlayer
 const MIX_RATE: float = 22050.0
 const TAU_OVER_MIX_RATE: float = TAU / MIX_RATE
 const BUFFER_LENGTH_SEC: float = 0.5
-const MAX_FRAMES_PER_PROCESS: int = 1024
+const MAX_FRAMES_PER_PROCESS: int = 3072
 const TRANSITION_SPEED: float = 1.6
 const TRANSITION_EPSILON: float = 0.00005
 const WIND_LOWCUT_ALPHA: float = 0.032
@@ -56,6 +56,8 @@ var _phase_low: float = 0.0
 var _phase_mid: float = 0.0
 var _phase_high: float = 0.0
 var _phase_breath: float = 0.0
+var _rng := RandomNumberGenerator.new()
+var _side_noise := 0.0
 var _wind_noise: float = 0.0
 var _wind_lowcut: float = 0.0
 var _generator_playback: AudioStreamGeneratorPlayback = null
@@ -104,6 +106,7 @@ func _ready() -> void:
 	generator.mix_rate = MIX_RATE
 	generator.buffer_length = BUFFER_LENGTH_SEC
 	stream = generator
+	bus = &"Ambient"
 	volume_db = 0.0
 	play()
 	_play_start_count += 1
@@ -231,12 +234,18 @@ func _process(delta: float) -> void:
 		_phase_high = fposmod(_phase_high + high_freq * TAU_OVER_MIX_RATE, TAU)
 		_phase_breath = fposmod(_phase_breath + breath_rate * TAU_OVER_MIX_RATE, TAU)
 		var breath: float = 0.76 + 0.24 * sin(_phase_breath)
-		_wind_noise = lerpf(_wind_noise, randf_range(-1.0, 1.0), wind_smoothing)
+		_wind_noise = lerpf(_wind_noise, _rng.randf_range(-1.0, 1.0), wind_smoothing)
 		_wind_lowcut = lerpf(_wind_lowcut, _wind_noise, WIND_LOWCUT_ALPHA)
 		var breeze: float = _wind_noise - _wind_lowcut
-		var drone: float = sin(_phase_low) * low_gain + sin(_phase_mid) * mid_gain + sin(_phase_high) * high_gain
+		# Slowly detune upper partials and diffuse the breeze across stereo.
+		var drift := sin(_phase_breath * 2.0)
+		var drone := sin(_phase_low) * low_gain
+		drone += sin(_phase_mid + drift * 0.32) * mid_gain
+		drone += sin(_phase_high + sin(_phase_mid) * 0.19) * high_gain
+		_side_noise = lerpf(_side_noise, breeze, 0.12)
+		var side := _side_noise * wind_gain * 0.36 * breath
 		var sample: float = clampf((drone + breeze * wind_gain) * breath * master_gain, -1.0, 1.0)
-		_frame_buffer[i] = Vector2(sample, sample)
+		_frame_buffer[i] = Vector2(sample + side, sample - side)
 	_generator_playback.push_buffer(_frame_buffer)
 
 

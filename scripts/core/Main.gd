@@ -23,6 +23,7 @@ var _route_transition: Callable = Callable()
 
 
 func _ready() -> void:
+	get_node("/root/AudioManager").select("menu")
 	refresh_continue_state()
 
 
