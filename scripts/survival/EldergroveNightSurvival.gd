@@ -1,7 +1,7 @@
 class_name EldergroveNightSurvival
 extends RefCounted
 
-## N6.4–N6.12: Authoritative, deterministic Eldergrove night survival, camp defense & multi-threat combat.
+## N6.4–N6.13: Authoritative, deterministic Eldergrove night survival, camp defense & mixed-archetype combat.
 ##
 ## Distinguishes two explicit threat classes:
 ##   - ThreatClass.ORDINARY ("raider", 2 HP): blocked strictly outside First Camp's
@@ -9,10 +9,10 @@ extends RefCounted
 ##   - ThreatClass.BREACH_CAPABLE ("brute", 3 HP): explicitly capable of penetrating
 ##     First Camp's protective boundary on scheduled breach nights (every 5th day).
 ##
-## Deterministic encounter schedule (N6.12):
+## Deterministic encounter schedule (N6.13):
 ##   - Day 1–2: 1 Ordinary Threat
 ##   - Day 3–4: 2 simultaneous Ordinary Threats
-##   - Every 5th day (day % 5 == 0): 1 Gloom Brute (Breach-Capable)
+##   - Every 5th day (day % 5 == 0): 1 Gloom Brute (Breach-Capable) + 1 Ordinary Threat (Mixed)
 ##   - Other non-breach days: 1 Ordinary Threat
 ##
 ## Driven strictly by existing TimeManager phases/signals; no parallel clock.
@@ -121,14 +121,18 @@ static func get_scheduled_threat_class(day_number: int) -> ThreatClass:
 	return ThreatClass.ORDINARY
 
 
-static func get_scheduled_threat_count(day_number: int) -> int:
+static func get_scheduled_threat_classes(day_number: int) -> Array[ThreatClass]:
 	if day_number <= 0:
-		return 0
-	if get_scheduled_threat_class(day_number) == ThreatClass.BREACH_CAPABLE:
-		return 1
+		return []
+	if (day_number % BREACH_NIGHT_INTERVAL) == 0:
+		return [ThreatClass.BREACH_CAPABLE, ThreatClass.ORDINARY]
 	if day_number == 3 or day_number == 4:
-		return 2
-	return 1
+		return [ThreatClass.ORDINARY, ThreatClass.ORDINARY]
+	return [ThreatClass.ORDINARY]
+
+
+static func get_scheduled_threat_count(day_number: int) -> int:
+	return get_scheduled_threat_classes(day_number).size()
 
 
 static func is_breach_night(day_number: int) -> bool:
@@ -333,16 +337,23 @@ func start_encounter(day_number: int, forced_class: int = -1, forced_count: int 
 	active_day = day_number
 	threats.clear()
 
-	var t_class: ThreatClass
+	var spawn_classes: Array[ThreatClass] = []
 	if forced_class == ThreatClass.ORDINARY or forced_class == ThreatClass.BREACH_CAPABLE:
-		t_class = forced_class as ThreatClass
+		var forced_tc: ThreatClass = forced_class as ThreatClass
+		var count: int = forced_count if forced_count > 0 else 1
+		for _i: int in range(count):
+			spawn_classes.append(forced_tc)
 	else:
-		t_class = get_scheduled_threat_class(day_number)
+		var scheduled: Array[ThreatClass] = get_scheduled_threat_classes(day_number)
+		if forced_count > 0:
+			for i: int in range(forced_count):
+				spawn_classes.append(scheduled[i] if i < scheduled.size() else ThreatClass.ORDINARY)
+		else:
+			spawn_classes = scheduled
 
-	var count: int = forced_count if forced_count > 0 else (1 if forced_class != -1 else get_scheduled_threat_count(day_number))
-	for i: int in range(count):
+	for i: int in range(spawn_classes.size()):
 		var sx: float = THREAT_SPAWN_X if i == 0 else clampf(SECONDARY_THREAT_SPAWN_X + float(i - 1) * 20.0, MIN_WORLD_X, MAX_WORLD_X)
-		threats.append(_make_threat_entry(day_number, i, t_class, sx))
+		threats.append(_make_threat_entry(day_number, i, spawn_classes[i], sx))
 
 	defense_cooldown_remaining = 0.0
 	defense_pulse_visual_remaining = 0.0

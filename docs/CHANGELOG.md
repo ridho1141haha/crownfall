@@ -7,6 +7,16 @@ This changelog records repository changes that actually occurred. Planned featur
 
 ---
 
+## [2026-12-18] N6.13: Mixed-Archetype Threat Encounters
+
+**Type:** Gameplay milestone slice (N6.13)
+**Branch:** `feature/n613-mixed-archetype-encounters`
+
+- Extended `scripts/survival/EldergroveNightSurvival.gd` with `get_scheduled_threat_classes(day_number)` so every fifth day (`day % 5 == 0`, e.g., Day 5, Day 10) deterministically spawns a mixed-archetype encounter of one Gloom Brute (`ThreatClass.BREACH_CAPABLE`, 3 HP, `x = 680.0`, `day_N_brute_1`) and one Ordinary Threat (`ThreatClass.ORDINARY`, 2 HP, `x = 740.0`, `day_N_raider_2`), while preserving Days 1–2 (`1` Ordinary) and Days 3–4 (`2` Ordinary).
+- Preserved all N6.10–N6.12-A combat, Ward Pulse, First Camp blocking/breach, historical `encounter_was_breached` reporting, player invulnerability/retreat, and `SaveManager` schema v2 guarantees.
+- Verified `scripts/survival/EldergroveThreatPresenter.gd` renders both archetypes simultaneously with non-overlapping spawn positions and HP bars (`-74.0` vs `-40.0`), independent defeat/recoil tracking, and accurate HUD count/target feedback without requiring presenter refactoring.
+- Added `tests/test_n613_mixed_archetype_encounters.gd` (registered in `tests/run_all.sh` and `.github/workflows/godot-ci.yml`), updated Day 5 schedule-aware expectations in `test_n68`, `test_n69`, `test_n610`, and `test_n612` without weakening assertions, and added `docs/narrative/N613_IMPLEMENTATION_REPORT.md`.
+
 ## [2026-11-24] N6.12: Deterministic Multi-Threat Night Encounters
 
 **Type:** Gameplay milestone slice (N6.12)
