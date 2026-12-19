@@ -305,16 +305,21 @@ func _process(_delta: float) -> bool:
 		_check(fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_BREACH) == 1, "Actual camp breach triggers sfx_breach exactly once")
 
 		# Repeated breach signal delivery (throttled) and overwhelmed while camp_breached == true (no duplicate breach SFX)
-		fx.reset_sfx_telemetry()
+		# Do not reset telemetry here so the throttle timestamp from line 303 remains active.
 		eg._on_camp_protection_breached(5, "Gloom Brute", EldergroveForestArrival.CAMP_SITE_X)
-		_check(fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_BREACH) == 0, "Immediate repeated camp_protection_breached delivery is throttled without duplicate sfx_breach")
+		_check(fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_BREACH) == 1, "Immediate repeated camp_protection_breached delivery is throttled without duplicate sfx_breach")
 		var gold_before_breach_retreat: int = eg.ledger.get_amount("gold")
 		player.global_position.x = -90.0
 		eg._on_player_overwhelmed(5, "Gloom Brute")
-		_check(fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_BREACH) == 0, "Overwhelmed while camp_breached is true does not duplicate sfx_breach")
+		_check(fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_BREACH) == 1, "Overwhelmed while camp_breached is true does not duplicate sfx_breach")
 		_check(absf(player.global_position.x - EldergroveForestArrival.CAMP_SITE_X) < 0.01 and eg.ledger.get_amount("gold") == gold_before_breach_retreat - 1 and retreated_events.size() == 2 and retreated_events[1] == [5, 1], "Overwhelmed during camp breach preserves retreat, -1G loss, and player_retreated signal")
 
 		# 7c. Finding A regression: Sunrise / Dawn SFX guard (invalid day, first valid sunrise, duplicate sunrise)
+		# Clear prior single-frame combat voices so World-tier sfx_dawn has an idle voice slot (as in real gameplay).
+		surv.resolve_encounter()
+		if fx._voices != null:
+			for voice: AudioStreamPlayer in fx._voices.players:
+				voice.stop()
 		var renewals_before: int = eg.get_sunrise_renewal_count()
 		fx.reset_sfx_telemetry()
 		eg._on_sunrise_reached(0)
