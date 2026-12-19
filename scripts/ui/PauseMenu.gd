@@ -55,10 +55,14 @@ func _on_resume_pressed() -> void:
 
 func set_master_volume(linear_val: float) -> void:
 	var clamped: float = clampf(linear_val, 0.0, 1.0)
-	var bus_idx: int = AudioServer.get_bus_index("Master")
-	if bus_idx >= 0:
-		AudioServer.set_bus_mute(bus_idx, clamped <= 0.001)
-		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(maxf(clamped, 0.001)))
+	var audio_mgr := get_node_or_null("/root/AudioManager")
+	if audio_mgr != null and audio_mgr.has_method("set_level"):
+		audio_mgr.set_level("Master", clamped)
+	else:
+		var bus_idx: int = AudioServer.get_bus_index("Master")
+		if bus_idx >= 0:
+			AudioServer.set_bus_mute(bus_idx, clamped <= 0.001)
+			AudioServer.set_bus_volume_db(bus_idx, linear_to_db(maxf(clamped, 0.001)))
 	if _volume_val_label != null:
 		_volume_val_label.text = "%d%%" % int(roundf(clamped * 100.0))
 

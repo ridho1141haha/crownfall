@@ -149,6 +149,8 @@ func _exit_tree() -> void:
 		_voyage_control_lock.unlock()
 	if chapter1_narrative != null:
 		chapter1_narrative.teardown()
+	if fx != null:
+		fx.detach()
 	if get_tree() != null:
 		get_tree().paused = false
 

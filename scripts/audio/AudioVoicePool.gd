@@ -4,7 +4,8 @@ extends RefCounted
 # Higher tiers can replace the oldest voice at the lowest eligible tier.
 const CRITICAL := ["sfx_hit", "sfx_threat_windup", "sfx_ward_pulse", "sfx_breach"]
 const COMBAT := ["sfx_bow", "sfx_dodge", "sfx_evade", "sfx_threat_attack", "sfx_threat_defeat", "sfx_swing"]
-const WORLD := ["sfx_coin", "sfx_build", "sfx_sunset", "sfx_night", "sfx_fire", "sfx_repair", "sfx_rest", "sfx_recruit", "sfx_step", "sfx_dawn", "sfx_crown", "sfx_storm"]
+const WORLD_CRITICAL := ["sfx_dawn", "sfx_crown", "sfx_storm"]
+const WORLD := ["sfx_coin", "sfx_build", "sfx_sunset", "sfx_night", "sfx_fire", "sfx_repair", "sfx_rest", "sfx_recruit", "sfx_step"]
 const UI := ["sfx_click", "sfx_hover", "sfx_error"]
 var players: Array[AudioStreamPlayer] = []
 var _cache := {}
@@ -12,6 +13,8 @@ var _anchor: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
 var _play_counts: Dictionary = {}
 var _play_history: Array[String] = []
+var _drop_counts: Dictionary = {}
+var _steal_count: int = 0
 
 
 func _init(anchor: AudioStreamPlayer, capacity: int) -> void:
@@ -30,6 +33,9 @@ func trigger(id: String) -> bool:
 	if id in CRITICAL or id in COMBAT:
 		priority = 3 if id in CRITICAL else 2
 		route = "Combat"
+	elif id in WORLD_CRITICAL:
+		priority = 3
+		route = "World"
 	elif id in UI:
 		priority = 1 if id == "sfx_hover" else 2
 		route = "UI"
@@ -43,14 +49,21 @@ func trigger(id: String) -> bool:
 	if _cache[id] == null:
 		return false
 	var selected: AudioStreamPlayer
+	var stolen := false
 	for voice in players:
 		if not voice.playing:
 			selected = voice
+			stolen = false
 			break
-		if voice.get_meta("priority") <= priority and (selected == null or voice.get_meta("priority") < selected.get_meta("priority")):
+		var voice_priority: int = int(voice.get_meta("priority", 0))
+		if voice_priority <= priority and (selected == null or voice_priority < int(selected.get_meta("priority", 0))):
 			selected = voice
+			stolen = true
 	if selected == null:
+		_drop_counts[id] = int(_drop_counts.get(id, 0)) + 1
 		return false
+	if stolen:
+		_steal_count += 1
 	players.erase(selected)
 	players.append(selected)
 	selected.set_meta("priority", priority)
@@ -73,9 +86,19 @@ func get_play_history() -> Array[String]:
 	return _play_history.duplicate()
 
 
+func get_drop_count(id: String) -> int:
+	return int(_drop_counts.get(id, 0))
+
+
+func get_steal_count() -> int:
+	return _steal_count
+
+
 func reset_telemetry() -> void:
 	_play_counts.clear()
 	_play_history.clear()
+	_drop_counts.clear()
+	_steal_count = 0
 
 
 func release() -> void:

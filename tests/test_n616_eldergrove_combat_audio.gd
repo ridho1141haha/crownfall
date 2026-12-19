@@ -137,6 +137,8 @@ func _process(_delta: float) -> bool:
 		var director := root.get_node_or_null("AudioManager")
 		_check(director != null and _has_active_target(director.music, "music_shore") and _has_active_target(director.environment, "ambient_surf") and _no_duplicate_active_tracks(director.music) and _no_duplicate_active_tracks(director.environment), "Forgotten Shore activates music_shore and ambient_surf without duplicate playback")
 		_base_payload = current_scene.call("build_save_payload") as Dictionary
+		_old_fx = current_scene.get("fx") as ShoreFX
+		_check(_old_fx != null and _old_fx.has_valid_sfx_player(), "Forgotten Shore holds an active ShoreFX instance before departure")
 		_check(int(_base_payload.get("schema_version", 0)) == SaveManager.SCHEMA_VERSION and SaveManager.SCHEMA_VERSION == 2, "SaveManager schema version is strictly v2")
 		_authorize_and_enter_eldergrove(1)
 		_stage = 3
@@ -147,6 +149,7 @@ func _process(_delta: float) -> bool:
 	if _stage == 3:
 		if current_scene == null or not (current_scene is EldergroveForestArrival):
 			return false
+		_check(_old_fx != null and not _old_fx.has_valid_sfx_player(), "Forgotten Shore teardown detached ShoreFX cleanly on Eldergrove departure")
 		var eg: EldergroveForestArrival = current_scene as EldergroveForestArrival
 		var player: PlayerController = eg.player
 		var surv: EldergroveNightSurvival = eg.night_survival
@@ -314,12 +317,8 @@ func _process(_delta: float) -> bool:
 		_check(fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_BREACH) == 1, "Overwhelmed while camp_breached is true does not duplicate sfx_breach")
 		_check(absf(player.global_position.x - EldergroveForestArrival.CAMP_SITE_X) < 0.01 and eg.ledger.get_amount("gold") == gold_before_breach_retreat - 1 and retreated_events.size() == 2 and retreated_events[1] == [5, 1], "Overwhelmed during camp breach preserves retreat, -1G loss, and player_retreated signal")
 
-		# 7c. Finding A regression: Sunrise / Dawn SFX guard (invalid day, first valid sunrise, duplicate sunrise)
-		# Clear prior single-frame combat voices so World-tier sfx_dawn has an idle voice slot (as in real gameplay).
+		# 7c. Finding A regression: Sunrise / Dawn SFX guard (invalid day, first valid sunrise under saturated voice pool, duplicate sunrise)
 		surv.resolve_encounter()
-		if fx._voices != null:
-			for voice: AudioStreamPlayer in fx._voices.players:
-				voice.stop()
 		var renewals_before: int = eg.get_sunrise_renewal_count()
 		fx.reset_sfx_telemetry()
 		eg._on_sunrise_reached(0)
@@ -327,7 +326,7 @@ func _process(_delta: float) -> bool:
 		_check(fx.get_sfx_play_history().is_empty() and eg.get_sunrise_renewal_count() == renewals_before, "Invalid sunrise days (0, -2) trigger zero sfx_dawn and zero renewals")
 		fx.reset_sfx_telemetry()
 		eg._on_sunrise_reached(1)
-		_check(fx.get_sfx_play_history() == [EldergroveForestArrival.WORLD_SFX_DAWN] and eg.get_sunrise_renewal_count() == renewals_before + 1 and eg.get_last_sunrise_completed_day() == 1, "First valid sunrise plays sfx_dawn exactly once and applies renewal")
+		_check(fx.get_sfx_play_history() == [EldergroveForestArrival.WORLD_SFX_DAWN] and eg.get_sunrise_renewal_count() == renewals_before + 1 and eg.get_last_sunrise_completed_day() == 1, "First valid sunrise plays sfx_dawn exactly once even under voice saturation and applies renewal")
 		fx.reset_sfx_telemetry()
 		eg._on_sunrise_reached(1)
 		_check(fx.get_sfx_play_history().is_empty() and eg.get_sunrise_renewal_count() == renewals_before + 1, "Duplicate sunrise for completed_day 1 triggers zero extra sfx_dawn or renewals")
