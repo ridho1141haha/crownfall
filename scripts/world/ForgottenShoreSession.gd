@@ -23,6 +23,11 @@ const SHIPWRECK_COSTS: Array[Dictionary] = [
 	{"gold": 2, "wood": 3, "stone": 2},
 	{"gold": 2, "wood": 2, "stone": 1},
 ]
+const SURF_AMBIENT_STREAM_PATH: String = "res://assets/audio/ambient_surf.ogg"
+const SURF_AMBIENT_BUS: StringName = &"Ambient"
+const SURF_AMBIENT_NODE_NAME: String = "SpatialSurfAmbience"
+const SURF_AMBIENT_MAX_DISTANCE: float = 800.0
+const SURF_AMBIENT_ATTENUATION: float = 1.5
 
 var economy: EconomyLedger = EconomyLedger.new({"gold": 2, "wood": 2, "stone": 1})
 var building_mgr: BuildingManager = BuildingManager.new()
@@ -62,6 +67,7 @@ var _actor_positions: Dictionary = {"player_1": 0.0}
 var _farm_timers: Dictionary = {}
 var fx: ShoreFX = null
 var view: ShoreView = null
+var _spatial_surf_player: AudioStreamPlayer2D = null
 var _stagger_cooldown: float = 0.0
 var _last_rejection_reason: String = ""
 var _last_rollback_failure_reason: String = ""
@@ -100,9 +106,13 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	get_node("/root/AudioManager").select("shore")
 	EldergroveHandoffBridge.invalidate_pending("forgotten_shore_session_started")
 	var cam: Camera2D = (player.get_node_or_null("Camera2D") as Camera2D) if player != null else null
 	fx = ShoreFX.new(self, sfx_player, cam)
+	_setup_spatial_surf_ambience()
+	if player != null:
+		player.footstep.connect(func() -> void: fx.play_sfx("sfx_step", 0.14))
 	view = ShoreView.new(self)
 	building_mgr.register_forgotten_shore_expansion_plots()
 	_sync_resource_prompts_from_data()
@@ -139,6 +149,59 @@ func _setup_pause_menu() -> void:
 	add_child(pause_menu)
 
 
+func get_spatial_surf_player() -> AudioStreamPlayer2D:
+	return _spatial_surf_player
+
+
+func _setup_spatial_surf_ambience(anchor_override: Node2D = null, stream_path: String = SURF_AMBIENT_STREAM_PATH) -> bool:
+	_teardown_spatial_surf_ambience()
+	var anchor: Node2D = anchor_override if anchor_override != null else (get_node_or_null("WorldObjects/ShipwreckAnchor") as Node2D)
+	if anchor == null or not is_instance_valid(anchor):
+		return false
+	for child in anchor.get_children():
+		if child is AudioStreamPlayer2D and child.name == SURF_AMBIENT_NODE_NAME:
+			(child as AudioStreamPlayer2D).stop()
+			child.free()
+	if stream_path.is_empty() or not ResourceLoader.exists(stream_path):
+		return false
+	var stream: AudioStream = load(stream_path) as AudioStream
+	if stream == null:
+		return false
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	var emitter := AudioStreamPlayer2D.new()
+	emitter.name = SURF_AMBIENT_NODE_NAME
+	emitter.stream = stream
+	emitter.bus = SURF_AMBIENT_BUS
+	emitter.max_distance = SURF_AMBIENT_MAX_DISTANCE
+	emitter.attenuation = SURF_AMBIENT_ATTENUATION
+	emitter.position = Vector2.ZERO
+	emitter.process_mode = Node.PROCESS_MODE_PAUSABLE
+	anchor.add_child(emitter)
+	emitter.play()
+	_spatial_surf_player = emitter
+	return true
+
+
+func _teardown_spatial_surf_ambience() -> void:
+	if _spatial_surf_player != null and is_instance_valid(_spatial_surf_player):
+		_spatial_surf_player.stop()
+		_spatial_surf_player.stream = null
+		if _spatial_surf_player.get_parent() != null:
+			_spatial_surf_player.get_parent().remove_child(_spatial_surf_player)
+		_spatial_surf_player.queue_free()
+	_spatial_surf_player = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		if _spatial_surf_player != null and is_instance_valid(_spatial_surf_player):
+			_spatial_surf_player.stream_paused = true
+	elif what == NOTIFICATION_UNPAUSED:
+		if _spatial_surf_player != null and is_instance_valid(_spatial_surf_player):
+			_spatial_surf_player.stream_paused = false
+
+
 func _exit_tree() -> void:
 	if _departure_in_progress and not _scene_change_committed:
 		cancel_voyage_transition("scene_unloaded")
@@ -146,6 +209,9 @@ func _exit_tree() -> void:
 		_voyage_control_lock.unlock()
 	if chapter1_narrative != null:
 		chapter1_narrative.teardown()
+	_teardown_spatial_surf_ambience()
+	if fx != null:
+		fx.detach()
 	if get_tree() != null:
 		get_tree().paused = false
 
@@ -306,6 +372,7 @@ func _flash_sprite(spr: CanvasItem, flash_col: Color = Color(2.0, 1.2, 1.2, 1.0)
 
 
 func _record_rejection(reason: String) -> void:
+	_play_sfx("sfx_error")
 	_last_rejection_reason = reason
 	feedback_message.emit(reason)
 
@@ -486,7 +553,7 @@ func execute_world_command(actor_id: String, command: StringName, target_id: Str
 			ok = bool(bres.get("ok", false))
 			if ok:
 				_sync_hearth_visuals()
-				_play_sfx("sfx_sunset")
+				_play_sfx("sfx_fire")
 				_spawn_payment_fly(HearthSystem.BOOST_COST, actor_x, HearthSystem.HEARTH_POSITION_X)
 				_spawn_floating_text(0.0, "STOKED!", Color(1.0, 0.85, 0.4, 1.0))
 				feedback_message.emit("Fire stoked! Light radius +30%% and burn +2 DPS for %.0f seconds!" % HearthSystem.BOOST_DURATION_SEC)
@@ -533,7 +600,7 @@ func execute_world_command(actor_id: String, command: StringName, target_id: Str
 				flare_active_timer = flare_duration
 				flare_cooldown_timer = 25.0
 				ok = true
-				_play_sfx("sfx_sunset")
+				_play_sfx("sfx_fire")
 				_spawn_payment_fly({"wood": 1}, actor_x, HearthSystem.HEARTH_POSITION_X)
 				_spawn_floating_text(actor_x, "KINDLE FLARE +50%!", Color(1.0, 0.82, 0.35, 1.0))
 				feedback_message.emit("Kindle Flare active! Hearth burn & Watchtower dmg +50%% for %.0fs!" % flare_duration)
@@ -847,10 +914,10 @@ func _on_specialist_discovered(specialist_id: String) -> void:
 
 
 func _on_specialist_recruited(specialist_id: String) -> void:
+	_play_sfx("sfx_recruit")
 	var name_txt: String = specialists.get_display_name(specialist_id)
 	if name_txt.is_empty():
 		name_txt = specialist_id
-	_play_sfx("sfx_coin")
 	_spawn_floating_text(specialists.get_world_x(specialist_id), "%s joined!" % name_txt, Color(0.6, 0.95, 0.85, 1.0))
 	feedback_message.emit("%s joined the kingdom!" % name_txt)
 

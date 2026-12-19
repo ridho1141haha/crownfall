@@ -17,6 +17,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify committed audio before asset bootstrap
+        run: python3 tests/check_audio.py
+
       - name: Generate P0 Pixel-Art & SFX Assets if Missing
         run: |
           set -euo pipefail
@@ -52,7 +55,7 @@ jobs:
             echo "Missing P0 asset(s) detected; installing pillow and regenerating..."
             python3 -m pip install --quiet pillow
             python3 scripts/tools/generate_pixel_assets.py
-            python3 scripts/tools/generate_sfx_assets.py
+            python3 tests/check_audio.py
           else
             echo "All P0 pixel-art and SFX assets present; skipping regeneration."
           fi
@@ -124,7 +127,9 @@ jobs:
             "PASS: All .* N616 Eldergrove Combat Audio" \
             "PASS: All .* N617 Ward Pulse Audio" \
             "PASS: All .* N618 Eldergrove Ambient Soundscape" \
-            "PASS: All .* N619 Dynamic Eldergrove Ambient"; do
+            "PASS: All .* N619 Dynamic Eldergrove Ambient" \
+            "PASS: audio foundation" \
+            "PASS: All .* N620 Spatial Surf Ambience"; do
             grep -q "${marker}" /tmp/crownfall_run_all.log || { echo "MISSING REQUIRED COVERAGE MARKER: ${marker}"; exit 1; }
           done
           echo "COVERAGE GATE OK: all ${EXPECTED_COUNT} sandboxed Godot steps ran with failed=0 skipped=0."

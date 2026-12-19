@@ -10,6 +10,10 @@
 
 ---
 
+## Audio foundation and original score (N6.20 — Draft PR #67)
+
+See the [audio implementation report](docs/audio/README.md) for bus routing, voice pooling, source archive reproducibility, rendering, regression coverage, and pending manual listening QA.
+
 ## Project Status
 
 **Document & Baseline Version:** 1.3  

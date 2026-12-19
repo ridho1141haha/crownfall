@@ -106,3 +106,9 @@ Every slice below is independently reviewable, preserves `SaveManager` schema v2
 - **Tests:** `tests/test_n619_dynamic_eldergrove_ambient.gd` (62 checks) verifies profiles, invalid phase safety, smooth/interrupted transitions without playback restarts, silent Daylight/Sunset/Night Continue restoration, combat SFX isolation, pause/resume, teardown, and schema v2 invariance.
 - **Base:** `d71cdfc64cf341699e29bd74f28d856a409082ae`.
 - **Implementation report:** [`N619_IMPLEMENTATION_REPORT.md`](N619_IMPLEMENTATION_REPORT.md).
+
+### Slice N6.20 — Audio Foundation, Original Soundtrack & Replacement Effects (**IMPLEMENTED — DRAFT PR #67, PENDING MANUAL LISTENING QA**)
+- **Objective:** Introduce the `AudioManager` (`AudioDirector.gd`) + `AudioVoicePool.gd` bus/voice foundation, per-bus PauseMenu volume sliders, 6 chamber-arranged original music loops, 3 stereo environmental beds, and 25 rebuilt SFX cues stacked on N6.19 (`codex/audio-foundation`) without altering `SaveManager` schema v2 or gameplay mechanics.
+- **Audit fixes applied:** Deduplicated `PauseMenu` `Resume [Esc]` UI click (preventing double `sfx_click` alongside `AudioDirector._bind_button`), separated Eldergrove combat `sfx_swing` (active-encounter whiff only) from confirmed non-lethal `sfx_hit` and lethal `sfx_threat_defeat` (silent on cooldown/inactive rejection), and recorded exact source-archive URLs, immutable GitHub commit SHAs, and SHA-256 checksums in `docs/audio/README.md`. N6.19/N6.20 ambient layering remains untouched pending manual listening QA.
+- **Tests:** `tests/check_audio.py`, `tests/test_audio_foundation.gd` (including PauseMenu single-click regression), and `tests/test_n616_eldergrove_combat_audio.gd` (exact per-action combat event history assertions).
+- **Implementation report:** [`../audio/README.md`](../audio/README.md).

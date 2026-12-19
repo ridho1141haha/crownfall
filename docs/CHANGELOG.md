@@ -7,6 +7,15 @@ This changelog records repository changes that actually occurred. Planned featur
 
 ---
 
+## [2026-12-19] N6.20 (Draft PR #67): Localized Spatial Surf Ambience on Forgotten Shore
+
+**Type:** N6.20 spatial ambient audio fix & regression coverage (Draft PR #67)
+**Branch:** `codex/audio-foundation`
+
+- Updated `scripts/audio/AudioDirector.gd` (`select("shore")`) to keep `music_shore.ogg` global while removing the global `ambient_surf` bed assignment so previously active global environment beds fade out cleanly without playing surf globally across the island.
+- Added scene-local 2D spatial surf emitter ownership (`SpatialSurfAmbience`, `AudioStreamPlayer2D`) in `scripts/world/ForgottenShoreSession.gd` attached to `WorldObjects/ShipwreckAnchor` (`x = -1350.0`), routed to the `Ambient` bus with looping `ambient_surf.ogg`, `SURF_AMBIENT_MAX_DISTANCE = 800.0`, `SURF_AMBIENT_ATTENUATION = 1.5`, SceneTree pause/resume support, Continue restoration support, fail-safe missing anchor/stream handling, and clean `_exit_tree()` teardown.
+- Added `tests/test_n620_spatial_surf_ambience.gd` (registered in `tests/run_all.sh` and `.github/workflows/godot-ci.yml`) covering routing, spatial configuration, distance attenuation (live `AudioEffectCapture` RMS when supported, explicit configuration + listener-geometry verification on headless `Dummy`), and full lifecycle/Continue safety while preserving `SaveManager` schema v2. Manual desktop listening QA remains outstanding.
+
 ## [2026-12-18] N6.19: Dynamic Eldergrove Ambient Soundscape
 
 **Type:** Eldergrove dynamic ambient audio presentation milestone slice (N6.19)

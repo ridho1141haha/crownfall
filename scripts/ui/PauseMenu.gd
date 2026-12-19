@@ -33,10 +33,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func toggle_pause() -> void:
+func toggle_pause(play_click: bool = true) -> void:
 	if get_tree() == null:
 		return
 	var next_paused: bool = not get_tree().paused
+	if play_click:
+		var audio_mgr := get_node_or_null("/root/AudioManager")
+		if audio_mgr != null and audio_mgr.ui != null:
+			audio_mgr.ui.trigger("sfx_click")
 	get_tree().paused = next_paused
 	visible = next_paused
 	if next_paused:
@@ -45,12 +49,20 @@ func toggle_pause() -> void:
 			_status_label.text = ""
 
 
+func _on_resume_pressed() -> void:
+	toggle_pause(false)
+
+
 func set_master_volume(linear_val: float) -> void:
 	var clamped: float = clampf(linear_val, 0.0, 1.0)
-	var bus_idx: int = AudioServer.get_bus_index("Master")
-	if bus_idx >= 0:
-		AudioServer.set_bus_mute(bus_idx, clamped <= 0.001)
-		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(maxf(clamped, 0.001)))
+	var audio_mgr := get_node_or_null("/root/AudioManager")
+	if audio_mgr != null and audio_mgr.has_method("set_level"):
+		audio_mgr.set_level("Master", clamped)
+	else:
+		var bus_idx: int = AudioServer.get_bus_index("Master")
+		if bus_idx >= 0:
+			AudioServer.set_bus_mute(bus_idx, clamped <= 0.001)
+			AudioServer.set_bus_volume_db(bus_idx, linear_to_db(maxf(clamped, 0.001)))
 	if _volume_val_label != null:
 		_volume_val_label.text = "%d%%" % int(roundf(clamped * 100.0))
 
@@ -91,7 +103,7 @@ func _build_ui() -> void:
 
 	var resume_btn: Button = Button.new()
 	resume_btn.text = "Resume [Esc]"
-	resume_btn.pressed.connect(toggle_pause)
+	resume_btn.pressed.connect(_on_resume_pressed)
 	_main_box.add_child(resume_btn)
 
 	var save_btn: Button = Button.new()
@@ -143,6 +155,24 @@ func _build_ui() -> void:
 	_volume_slider.value = 1.0
 	_volume_slider.value_changed.connect(_on_volume_changed)
 	_settings_box.add_child(_volume_slider)
+	var director := get_node("/root/AudioManager")
+	for key in director.GAINS:
+		var row := HBoxContainer.new()
+		var label := Label.new()
+		label.text = key
+		label.custom_minimum_size.x = 100
+		row.add_child(label)
+		var slider := HSlider.new()
+		slider.max_value = 1.0
+		slider.step = 0.05
+		slider.value = director.levels[key]
+		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slider.value_changed.connect(func(value: float) -> void:
+			director.set_level(key, value)
+			_save_settings()
+		)
+		row.add_child(slider)
+		_settings_box.add_child(row)
 
 	_fullscreen_check = CheckButton.new()
 	_fullscreen_check.text = "Fullscreen"
@@ -253,6 +283,9 @@ func _do_return_to_main_menu() -> void:
 
 func _save_settings() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
+	var director := get_node("/root/AudioManager")
+	for key in director.GAINS:
+		cfg.set_value("audio", key, director.levels[key])
 	cfg.set_value("audio", "master_volume", _volume_slider.value if _volume_slider != null else 1.0)
 	cfg.set_value("display", "fullscreen", _fullscreen_check.button_pressed if _fullscreen_check != null else false)
 	cfg.save(SETTINGS_PATH)

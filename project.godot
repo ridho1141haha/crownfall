@@ -19,6 +19,10 @@ config/version="0.2.0-slice"
 run/main_scene="res://scenes/main/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+
+AudioManager="*res://scripts/audio/AudioDirector.gd"
+
 [display]
 
 window/size/viewport_width=1280
