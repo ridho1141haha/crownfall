@@ -55,7 +55,8 @@ func _verify_file_unchanged(path: String, snap: Dictionary, label: String) -> vo
 
 
 func _read_fixture_completed() -> bool:
-	var profile := PlayerProfile.new(PROFILE_FIXTURE)
+	var profile := PlayerProfile.new()
+	profile.set_profile_path(PROFILE_FIXTURE)
 	profile.load_profile()
 	return profile.is_prologue_completed_once()
 
@@ -174,7 +175,7 @@ func _run() -> void:
 	shell.call("set_cue_player", Callable(self, "_on_cue_observed"))
 	var state: NarrativeState = shell.call("narrative_state") as NarrativeState
 	var panel: DialoguePanel = shell.call("dialogue_panel") as DialoguePanel
-	_check(bool(shell.call("is_sequence_running")) and String(shell.call("current_beat_id")) == PrologueBeats.PL_01_LOST_WORLD, "pl_01 auto-started via production New Game entry")
+	_check(bool(shell.call("is_sequence_running")) and String(shell.call("current_beat_id")) == PrologueBeats.BEAT_IDS[0], "pl_01 auto-started via production New Game entry")
 
 	# 3. Advance pl_01 and pl_02 through normal DialoguePanel progression until pl_03 exploration begins
 	for _i: int in range(MAX_WAIT_FRAMES):
@@ -184,7 +185,7 @@ func _run() -> void:
 			panel.advance()
 		await process_frame
 
-	_check(state.is_completed(PrologueBeats.PL_01_LOST_WORLD) and state.is_completed(PrologueBeats.PL_02_FAINT_RESONANCE), "pl_01 and pl_02 completed through normal runtime")
+	_check(state.is_completed(PrologueBeats.BEAT_IDS[0]) and state.is_completed(PrologueBeats.BEAT_IDS[1]), "pl_01 and pl_02 completed through normal runtime")
 	_check(bool(shell.call("in_exploration")) and String(shell.call("active_exploration_beat")) == PrologueBeats.PL_03_WANDERER, "Exploration pl_03 activated automatically after pl_02")
 
 	# Close pl_03 intro dialogue
