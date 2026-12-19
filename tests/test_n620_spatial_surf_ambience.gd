@@ -264,7 +264,9 @@ func _run() -> void:
 	_check(_count_surf_emitters(shore) == 1, "Re-initializing spatial surf leaves exactly one emitter (no duplicates)")
 	emitter = shore.get_spatial_surf_player()
 
-	# 2. Pause and resume
+	# 2. Pause and resume (allow one physics + process frame for AudioStreamPlayer2D playback start)
+	await physics_frame
+	await process_frame
 	paused = true
 	await process_frame
 	_check(emitter.stream_paused, "Spatial surf emitter pauses when SceneTree is paused")
