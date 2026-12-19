@@ -48,6 +48,34 @@ bash tests/run_all.sh
 
 [Decoded asset measurements](measurements.json) use Earshot light mode. LUFS may be unavailable for clips shorter than a measurement block. They describe individual assets before Godot gain and pitch changes. Human review of loop transitions and the combined mix remains pending.
 
+## Semantic audit
+
+See [model predictions](model_audit.json) for the top five labels per model, keyed by asset and content hash. The previous music comes from b494557. Unchanged effects and environments have a single shared result. The live procedural drone and the combined game mix are outside this file audit.
+
+Use Earshot 1.0 with torch 2.9.1, transformers 4.57.6 and librosa. The pinned safetensors weights are LAION larger_clap_general at 16c8cc3159a3c8a31e8ff5ef1f66b0d9ab3667db and MIT ast-finetuned-audioset-10-10-0.4593 at f826b80d28226b62986cc218e5cec390b1096902. Run from the project root with the same Earshot PYTHONPATH. Use separate output paths when changing model revisions or the query list.
+
+```sh
+python scripts/tools/audit_audio.py ast --output ast.json
+python scripts/tools/audit_audio.py clap --output clap.json
+```
+
+AST averages independent class probabilities over 10.24-second windows. CLAP averages overlapping ten-second windows, normalizes the result and ranks 18 fixed text prompts by cosine similarity. A short event may be padded or repeated. Treat the labels as clues about timbre, especially for clips under a second. The prompts cover broad families and do not identify individual game mechanics. Human listening remains necessary for taste, cue readability and loop fatigue.
+
+### V2 and chamber score comparison
+
+Average pairwise CLAP cosine across the 15 pairs of tracks changed from 0.958 to 0.833. The six arrangements now have more distinct embeddings. This statistic cannot measure preference. The table shows the leading AST class and the closest CLAP prompt, shortened for readability. The raw results retain the full prompt text.
+
+| Scene | AST before | AST after | CLAP before | CLAP after |
+| --- | --- | --- | --- | --- |
+| Menu | Harp | Music | Dark instrumental | Lyrical fantasy |
+| Prologue | Harp | Music | Lyrical fantasy | Dark instrumental |
+| Shore | Harp | Music | Dark instrumental | Lyrical fantasy |
+| Day | Harp | Harp | Lyrical fantasy | Lyrical fantasy |
+| Sunset | Harp | Music | Dark instrumental | Dark instrumental |
+| Night | Music | Music | Dark instrumental | Dark instrumental |
+
+CLAP matched all three ambience beds to their intended environments. The 25 short effects remain unchanged. Both models associate construction with knocking. The dodge and footstep labels disagree or have weak scores, so verify them against action timing in a play session before replacing them. All six new tracks measure between -25.5 and -25.0 LUFS integrated before bus gain.
+
 ## Validation and roadmap
 
 The new regression covers bus presence, overlap, missing IDs, priorities, pause, rapid transitions, mute and release. Retain N6.16 through N6.19 for gameplay, phase continuity and restoration. Run Linux CI with the sandbox gate.
