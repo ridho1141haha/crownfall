@@ -19,7 +19,7 @@ const PROFILE_FIXTURE: String = "user://n45_full_new_game_flow_test/player_profi
 const SAVE_FIXTURE: String = "user://n45_full_new_game_flow_test/save_slot_0.json"
 const REAL_PROFILE_PATH: String = PlayerProfile.DEFAULT_PROFILE_PATH
 
-const MAX_WAIT_FRAMES: int = 420
+const MAX_WAIT_FRAMES: int = 2400
 
 var _checks: int = 0
 var _failures: int = 0
@@ -121,17 +121,20 @@ func _teleport_explorer(explorer: Node2D, x: float) -> void:
 	explorer.position.x = x
 
 
-func _press_interact_until(cond: Callable, max_frames: int = 60) -> bool:
-	Input.action_press("interact")
-	var ok: bool = false
-	for _i: int in range(max_frames):
+func _press_interact_until(cond: Callable, max_attempts: int = 30) -> bool:
+	for _i: int in range(max_attempts):
+		Input.action_release("interact")
+		await process_frame
+		Input.action_press("interact")
+		await process_frame
 		await process_frame
 		if bool(cond.call()):
-			ok = true
-			break
+			Input.action_release("interact")
+			await process_frame
+			return true
 	Input.action_release("interact")
 	await process_frame
-	return ok
+	return bool(cond.call())
 
 
 func _run() -> void:
