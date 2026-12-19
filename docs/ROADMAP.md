@@ -71,10 +71,12 @@ The current game still starts directly on Forgotten Shore and has no playable Pr
 
 - Graphics options (beyond the current Master Volume / Fullscreen in the pause
   menu) and gameplay options (e.g. clock speed defaults, screen-shake toggles).
-- Future audio mixer/bus volume sliders, adaptive music layers, and cross-biome
-  ambient transitions (note: Eldergrove's continuous Daylight/Sunset/Night
-  procedural ambient soundscape is implemented in N6.18–N6.19; see
-  `docs/narrative/N619_IMPLEMENTATION_REPORT.md` and `docs/CHANGELOG.md`).
+- Future positional world audio cues, per-event SFX variations, and post-QA
+  ambient/music mix tuning (note: Eldergrove's continuous Daylight/Sunset/Night
+  procedural ambient soundscape is implemented in N6.18–N6.19, and the N6.20
+  bus mixer sliders, voice pool, original soundtrack, and replacement SFX
+  foundation are under Draft PR #67 review pending manual listening QA; see
+  `docs/audio/README.md` and `docs/narrative/N619_IMPLEMENTATION_REPORT.md`).
 
 ## 6. Difficulty Curve Observation (Design Note)
 

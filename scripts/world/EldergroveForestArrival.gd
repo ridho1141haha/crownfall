@@ -63,6 +63,7 @@ const MODULATE_SUNSET: Color = Color(0.96, 0.82, 0.72, 1.0)
 const MODULATE_NIGHT: Color = Color(0.62, 0.68, 0.84, 1.0)
 const FAST_CLOCK_SCALE: float = 10.0
 const COMBAT_SFX_DODGE: String = "sfx_dodge"
+const COMBAT_SFX_SWING: String = "sfx_swing"
 const COMBAT_SFX_THREAT_WINDUP: String = "sfx_threat_windup"
 const COMBAT_SFX_THREAT_ATTACK: String = "sfx_threat_attack"
 const COMBAT_SFX_PLAYER_HIT: String = "sfx_hit"
@@ -70,6 +71,7 @@ const COMBAT_SFX_EVADE: String = "sfx_evade"
 const COMBAT_SFX_THREAT_DEFEAT: String = "sfx_threat_defeat"
 const COMBAT_SFX_WARD_PULSE: String = "sfx_ward_pulse"
 const SFX_MIN_INTERVAL_DODGE_SEC: float = 0.08
+const SFX_MIN_INTERVAL_SWING_SEC: float = 0.12
 const SFX_MIN_INTERVAL_WINDUP_SEC: float = 0.16
 const SFX_MIN_INTERVAL_ATTACK_SEC: float = 0.12
 const SFX_MIN_INTERVAL_HIT_SEC: float = 0.12
@@ -801,6 +803,8 @@ func try_attack_threat(actor_x: float, facing_dir: int) -> Dictionary:
 	if not bool(res.get("ok", false)):
 		if threat_presenter != null and is_instance_valid(threat_presenter) and not bool(res.get("on_cooldown", false)):
 			threat_presenter.trigger_player_attack_cue(actor_x, facing_dir, false)
+		if not bool(res.get("on_cooldown", false)) and not bool(res.get("not_active", false)) and not bool(res.get("already_defeated", false)):
+			_play_combat_sfx(COMBAT_SFX_SWING, SFX_MIN_INTERVAL_SWING_SEC)
 		_record_rejection(String(res.get("reason", "Attack unavailable.")))
 		return res
 	_has_unsaved_progress = true
@@ -1237,8 +1241,6 @@ func _connect_night_survival_signals() -> void:
 
 
 func _on_threat_health_changed(_day_number: int, current_hp: int, _max_hp: int, damage: int) -> void:
-	if damage > 0:
-		fx.play_sfx("sfx_swing")
 	if current_hp > 0 and damage > 0:
 		_play_combat_sfx(COMBAT_SFX_PLAYER_HIT, SFX_MIN_INTERVAL_HIT_SEC)
 

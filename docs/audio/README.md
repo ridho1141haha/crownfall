@@ -31,6 +31,15 @@ Run `python scripts/tools/render_audio.py --music-only` to preserve all non-musi
 - [SFX Kit by Wyzowl](https://github.com/wyzowl/sfx-kit) 1.0.0 contains 320 WAV files under CC0-1.0. The renderer verifies selected files against the supplied catalogue and uses its sync marks to trim the lead-in for interactive playback.
 - The supplied Godot audio systems guide informed bus routing and voice reuse. The real-sound film workflow targets fixed timelines and was excluded from this event-driven game.
 
+### Source archive reproducibility
+
+Verified directly from the supplied GitHub ZIP archives (commit SHA embedded in each ZIP comment, archive SHA-256 computed locally):
+
+| Archive | Repository URL | Immutable Revision (Commit SHA) | Immutable Archive URL | Size (bytes) | Archive SHA-256 |
+| --- | --- | --- | --- | --- | --- |
+| `earshot-main.zip` | `https://github.com/Leonxlnx/earshot` | `7a7f7c5c70d4a763a1eca4b3666af7c77e313f97` | `https://github.com/Leonxlnx/earshot/archive/7a7f7c5c70d4a763a1eca4b3666af7c77e313f97.zip` | `35960013` | `ea23f1524736a759d7f530ed5f9c71253f48c3da52d7b9d31eb6e72bbcede4b0` |
+| `sfx-kit-main.zip` | `https://github.com/wyzowl/sfx-kit` | `92780e7ab0cdfb557497a988089c47f46e8c7412` | `https://github.com/wyzowl/sfx-kit/archive/92780e7ab0cdfb557497a988089c47f46e8c7412.zip` | `55451776` | `e72807f740b715b8c2a2c9f91b47d5aff114c0a2cd1b734d5cc8948494d173be` |
+
 The [manifest](assets.json) records sources, filenames, durations, channel counts, peaks and SHA-256. Slash-separated IDs refer to Earshot designs, instrument names with optional MIDI numbers refer to Earshot notes, and other effect sources are SFX Kit IDs. The runtime requires only the bundled 44.1 kHz mono PCM16 effects and stereo Vorbis loops. Python and the source archives are offline tools.
 
 ## Rebuild
@@ -78,6 +87,6 @@ CLAP matched all three ambience beds to their intended environments. The 25 shor
 
 ## Validation and roadmap
 
-The new regression covers bus presence, overlap, missing IDs, priorities, pause, rapid transitions, mute and release. Retain N6.16 through N6.19 for gameplay, phase continuity and restoration. Run Linux CI with the sandbox gate.
+The regression suite (`tests/test_audio_foundation.gd` and `tests/test_n616_eldergrove_combat_audio.gd`) covers bus presence, overlap, missing IDs, priorities, pause, rapid transitions, mute, release, `PauseMenu` single-click deduplication (`Esc` toggle, `Settings`, `Back`, and `Resume [Esc]` each produce exactly one `sfx_click`), and exact Eldergrove combat event routing (active-encounter whiff → `sfx_swing` only; cooldown/inactive rejection → silent; confirmed non-lethal melee hit → `sfx_hit` only; confirmed lethal hit → `sfx_threat_defeat` only). Retain N6.16 through N6.19 for gameplay, phase continuity and restoration. Run Linux CI with the sandbox gate.
 
-Listening QA remains open. Compare warning audibility against Ward Pulse and damage on laptop speakers and headphones. Listen through at least two complete cycles and a Night Continue. Check loop seams, short transition interruptions, fatigue from repeating phrases, mono compatibility, pause levels and output headroom before changing gains. Future listening sessions can inform positional world cues and per-event variations.
+Listening QA remains open (N6.19/N6.20 ambient layering is intentionally left untouched until human listening QA completes). Compare warning audibility against Ward Pulse and damage on laptop speakers and headphones. Listen through at least two complete cycles and a Night Continue. Check loop seams, short transition interruptions, fatigue from repeating phrases, mono compatibility, pause levels and output headroom before changing gains. Future listening sessions can inform positional world cues and per-event variations.

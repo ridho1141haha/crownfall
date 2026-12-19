@@ -200,24 +200,29 @@ func _process(_delta: float) -> bool:
 		eg._update_night_survival(EldergroveNightSurvival.THREAT_ATTACK_RECOVERY_SEC + 0.05)
 		surv.player_invuln_remaining = 0.0
 
-		# 6. Rejected player attacks -> no hit/defeat audio; confirmed hit -> sfx_hit; defeat -> sfx_threat_defeat
+		# 6. Rejected/whiffed player attacks -> swing only (or silent on cooldown/inactive); confirmed hit -> sfx_hit only; defeat -> sfx_threat_defeat only
 		fx.reset_sfx_telemetry()
 		tx = float(surv.get_threat_by_id(tid)["x"])
 		var rej_range: Dictionary = eg.try_attack_threat(tx - 200.0, 1)
-		_check(not bool(rej_range.get("ok", false)) and fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_PLAYER_HIT) == 0 and fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_THREAT_DEFEAT) == 0, "Out-of-range rejected attack triggers no hit or defeat audio")
+		_check(not bool(rej_range.get("ok", false)) and fx.get_sfx_play_history() == [EldergroveForestArrival.COMBAT_SFX_SWING], "Out-of-range whiff triggers only sfx_swing (0 hit/defeat audio)")
+		fx.reset_sfx_telemetry()
 		var rej_face: Dictionary = eg.try_attack_threat(tx - 24.0, -1)
-		_check(not bool(rej_face.get("ok", false)) and fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_PLAYER_HIT) == 0, "Wrong-facing rejected attack triggers no hit audio")
+		_check(not bool(rej_face.get("ok", false)) and fx.get_sfx_play_history() == [EldergroveForestArrival.COMBAT_SFX_SWING], "Wrong-facing whiff triggers only sfx_swing (0 hit/defeat audio)")
+		fx.reset_sfx_telemetry()
 		var hit1: Dictionary = eg.try_attack_threat(tx - 24.0, 1)
 		_check(bool(hit1.get("ok", false)) and int(hit1.get("remaining_hp", -1)) == 1, "Confirmed non-lethal player melee hit succeeded")
-		_check(fx.get_last_played_sfx() == EldergroveForestArrival.COMBAT_SFX_PLAYER_HIT and fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_PLAYER_HIT) == 1, "Confirmed non-lethal melee hit triggers sfx_hit")
-		_check(fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_THREAT_DEFEAT) == 0, "Non-lethal melee hit does not trigger defeat audio")
+		_check(fx.get_sfx_play_history() == [EldergroveForestArrival.COMBAT_SFX_PLAYER_HIT], "Confirmed non-lethal melee hit triggers only sfx_hit (no stray swing or defeat audio)")
+		fx.reset_sfx_telemetry()
 		var rej_cd: Dictionary = eg.try_attack_threat(tx - 24.0, 1)
-		_check(not bool(rej_cd.get("ok", false)) and fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_PLAYER_HIT) == 1, "Cooldown-rejected attack triggers no hit audio")
+		_check(not bool(rej_cd.get("ok", false)) and fx.get_sfx_play_history().is_empty(), "Cooldown-rejected attack triggers zero combat audio events")
 		eg._update_night_survival(EldergroveNightSurvival.PLAYER_ATTACK_COOLDOWN_SEC + 0.05)
+		fx.reset_sfx_telemetry()
 		var kill_res: Dictionary = eg.try_attack_threat(tx - 24.0, 1)
 		_check(bool(kill_res.get("ok", false)) and bool(kill_res.get("defeated", false)), "Lethal melee hit defeated Day 1 Night Raider")
-		_check(fx.get_last_played_sfx() == EldergroveForestArrival.COMBAT_SFX_THREAT_DEFEAT and fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_THREAT_DEFEAT) == 1, "Threat defeat triggers sfx_threat_defeat")
-		_check(fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_PLAYER_HIT) == 1, "Lethal hit plays defeat audio without duplicate hit clobber")
+		_check(fx.get_sfx_play_history() == [EldergroveForestArrival.COMBAT_SFX_THREAT_DEFEAT], "Lethal melee hit triggers only sfx_threat_defeat (no stray swing or duplicate hit audio)")
+		fx.reset_sfx_telemetry()
+		var rej_inactive: Dictionary = eg.try_attack_threat(tx - 24.0, 1)
+		_check(not bool(rej_inactive.get("ok", false)) and fx.get_sfx_play_history().is_empty(), "Attack with no active encounter triggers zero combat audio events")
 
 		# 7. Simultaneous multi-threat encounter (Day 3: 2 threats) does not spam overlapping audio
 		_check(surv.start_encounter(3), "Started Day 3 two-threat encounter for anti-spam verification")

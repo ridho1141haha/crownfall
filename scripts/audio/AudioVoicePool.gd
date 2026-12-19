@@ -10,6 +10,8 @@ var players: Array[AudioStreamPlayer] = []
 var _cache := {}
 var _anchor: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
+var _play_counts: Dictionary = {}
+var _play_history: Array[String] = []
 
 
 func _init(anchor: AudioStreamPlayer, capacity: int) -> void:
@@ -56,7 +58,24 @@ func trigger(id: String) -> bool:
 	selected.pitch_scale = _rng.randf_range(0.96, 1.04)
 	selected.stream = _cache[id]
 	selected.play()
+	_play_counts[id] = int(_play_counts.get(id, 0)) + 1
+	if _play_history.size() >= 128:
+		_play_history.pop_front()
+	_play_history.append(id)
 	return true
+
+
+func get_play_count(id: String) -> int:
+	return int(_play_counts.get(id, 0))
+
+
+func get_play_history() -> Array[String]:
+	return _play_history.duplicate()
+
+
+func reset_telemetry() -> void:
+	_play_counts.clear()
+	_play_history.clear()
 
 
 func release() -> void:
@@ -68,3 +87,4 @@ func release() -> void:
 				voice.queue_free()
 	players.clear()
 	_cache.clear()
+	reset_telemetry()

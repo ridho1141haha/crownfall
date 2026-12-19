@@ -7,6 +7,16 @@ func _init() -> void:
 	run.call_deferred()
 
 
+func _find_button_by_text(node: Node, label: String) -> Button:
+	if node is Button and (node as Button).text == label:
+		return node as Button
+	for child in node.get_children():
+		var found := _find_button_by_text(child, label)
+		if found != null:
+			return found
+	return null
+
+
 func _check(ok: bool, message: String) -> void:
 	if not ok:
 		failed = true
@@ -51,6 +61,27 @@ func run() -> void:
 	director.set_level("Music", 0)
 	_check(AudioServer.is_bus_mute(AudioServer.get_bus_index("Music")), "mute")
 	director.set_level("Music", 1)
+	var pause_menu := PauseMenu.new()
+	director.add_child(pause_menu)
+	await process_frame
+	var resume_btn := _find_button_by_text(pause_menu, "Resume [Esc]")
+	var settings_btn := _find_button_by_text(pause_menu, "Settings")
+	var back_btn := _find_button_by_text(pause_menu, "Back")
+	_check(resume_btn != null and settings_btn != null and back_btn != null, "pause menu buttons")
+	director.ui.reset_telemetry()
+	pause_menu.toggle_pause()
+	_check(paused and director.ui.get_play_history() == ["sfx_click"] and director.ui.get_play_count("sfx_click") == 1, "pause toggle single click")
+	director.ui.reset_telemetry()
+	settings_btn.pressed.emit()
+	_check(director.ui.get_play_history() == ["sfx_click"] and director.ui.get_play_count("sfx_click") == 1, "pause settings single click")
+	director.ui.reset_telemetry()
+	back_btn.pressed.emit()
+	_check(director.ui.get_play_history() == ["sfx_click"] and director.ui.get_play_count("sfx_click") == 1, "pause back single click")
+	director.ui.reset_telemetry()
+	resume_btn.pressed.emit()
+	_check(not paused and director.ui.get_play_history() == ["sfx_click"] and director.ui.get_play_count("sfx_click") == 1, "pause resume no duplicate click")
+	pause_menu.queue_free()
+	await process_frame
 	pool.release()
 	_check(pool.players.is_empty() and not anchor.playing, "teardown")
 	anchor.queue_free()

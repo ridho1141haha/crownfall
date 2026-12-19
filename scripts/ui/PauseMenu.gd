@@ -33,17 +33,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-func toggle_pause() -> void:
+func toggle_pause(play_click: bool = true) -> void:
 	if get_tree() == null:
 		return
 	var next_paused: bool = not get_tree().paused
-	get_node("/root/AudioManager").ui.trigger("sfx_click")
+	if play_click:
+		var audio_mgr := get_node_or_null("/root/AudioManager")
+		if audio_mgr != null and audio_mgr.ui != null:
+			audio_mgr.ui.trigger("sfx_click")
 	get_tree().paused = next_paused
 	visible = next_paused
 	if next_paused:
 		_show_main_panel()
 		if _status_label != null:
 			_status_label.text = ""
+
+
+func _on_resume_pressed() -> void:
+	toggle_pause(false)
 
 
 func set_master_volume(linear_val: float) -> void:
@@ -92,7 +99,7 @@ func _build_ui() -> void:
 
 	var resume_btn: Button = Button.new()
 	resume_btn.text = "Resume [Esc]"
-	resume_btn.pressed.connect(toggle_pause)
+	resume_btn.pressed.connect(_on_resume_pressed)
 	_main_box.add_child(resume_btn)
 
 	var save_btn: Button = Button.new()
