@@ -1,7 +1,7 @@
 # Crownfall — N5 Chapter I Implementation Roadmap
 
-**Status (updated 2026-12-18):** N5.0–N5.6 and N6.0–N6.15 (including N6.12-A breach-history hotfix, N6.13 mixed-archetype encounters, N6.14 telegraph & committed threat attacks, and N6.15 player dodge & evasion) are IMPLEMENTED & MERGED on `main` @ `ed2515c`; N6.16 (Eldergrove Combat Audio Feedback) is IMPLEMENTED & MERGED on `main` @ `c58ce69`; N6.17 (Ward Pulse Audio Feedback) is IMPLEMENTED & MERGED on `main` @ `1c48304`; N6.18 (Eldergrove Ambient Forest Soundscape) is under review on branch `feature/n618-eldergrove-ambient-soundscape` (see [`N618_IMPLEMENTATION_REPORT.md`](N618_IMPLEMENTATION_REPORT.md)). Stage-3 vessel readiness != Set Sail != voyage != Eldergrove arrival.
-**Base `main` SHA audited:** `1c483048818f68f0e822230570138c99b1276f0c` (2026-12-18; N6.17 merge)
+**Status (updated 2026-12-18):** N5.0–N5.6 and N6.0–N6.18 (including N6.16 combat audio, N6.17 Ward Pulse audio, and N6.18 Eldergrove ambient forest soundscape @ `a88df0a`) are IMPLEMENTED & MERGED on `main` @ `d71cdfc`; N6.19 (Dynamic Eldergrove Ambient Soundscape) is under review on branch `feature/n619-dynamic-eldergrove-ambient` (see [`N619_IMPLEMENTATION_REPORT.md`](N619_IMPLEMENTATION_REPORT.md)). Stage-3 vessel readiness != Set Sail != voyage != Eldergrove arrival.
+**Base `main` SHA audited:** `d71cdfc64cf341699e29bd74f28d856a409082ae` (2026-12-18; N6.18 merge + README update)
 **Owner decisions docket:** [`N5_OWNER_DECISIONS.md`](N5_OWNER_DECISIONS.md)
 **Candidate beat sheet (DRAFT / NON-CANON):** [`../CHAPTER_01_BEAT_SHEET.md`](../CHAPTER_01_BEAT_SHEET.md)
 
@@ -91,7 +91,7 @@ Every slice below is independently reviewable, preserves `SaveManager` schema v2
 - **Save/load & recovery:** `SaveManager` schema v2 untouched; legacy Forgotten Shore saves continue routing to `ForgottenShore.tscn`; invalid/failed restorations never overwrite disk saves and always restore player control.
 
 
-### Slice N6.18 — Eldergrove Ambient Forest Soundscape (**IMPLEMENTED — PR REVIEW**)
+### Slice N6.18 — Eldergrove Ambient Forest Soundscape (**IMPLEMENTED & MERGED** on `main` @ `a88df0a`)
 - **Objective:** Add a restrained continuous forest ambience bed to Eldergrove without changing gameplay, combat SFX, or SaveManager schema v2.
 - **Architecture:** A dedicated AmbientPlayer AudioStreamPlayer uses a procedural AudioStreamGenerator; it is separate from the existing SFXPlayer + ShoreFX combat cue path. No binary audio asset, external dependency, or parallel combat audio manager is introduced.
 - **Lifecycle:** Ambient playback starts with the Eldergrove scene, pauses/resumes with the SceneTree, and stops/releases its generator on _exit_tree(). Continue creates a fresh scene/player instance.
@@ -99,3 +99,10 @@ Every slice below is independently reviewable, preserves `SaveManager` schema v2
 - **Out of scope:** Music, audio mixer/volume UI, biome transitions, gameplay/combat/economy changes.
 - **Base:** 1c483048818f68f0e822230570138c99b1276f0c.
 - **Implementation report:** N618_IMPLEMENTATION_REPORT.md.
+
+### Slice N6.19 — Dynamic Eldergrove Ambient Soundscape (**IMPLEMENTED — PR REVIEW**)
+- **Objective:** Upgrade the continuous procedural `EldergroveAmbientPlayer` with distinct Daylight, Sunset, and Night atmospheric profiles driven by `TimeManager` signals, smooth non-restarting parameter transitions, and silent Continue restoration synchronization without modifying `SaveManager` schema v2.
+- **Architecture:** Extended `scripts/world/EldergroveAmbientPlayer.gd` with `PHASE_PROFILES`, `set_ambient_phase(phase, immediate)`, exponential transition smoothing (`advance_transition(delta)`), and allocation-free per-block linear sample ramping; wired `EldergroveForestArrival.gd` phase signal handlers and post-`apply_save_dict(payload, true)` hydration sync.
+- **Tests:** `tests/test_n619_dynamic_eldergrove_ambient.gd` (62 checks) verifies profiles, invalid phase safety, smooth/interrupted transitions without playback restarts, silent Daylight/Sunset/Night Continue restoration, combat SFX isolation, pause/resume, teardown, and schema v2 invariance.
+- **Base:** `d71cdfc64cf341699e29bd74f28d856a409082ae`.
+- **Implementation report:** [`N619_IMPLEMENTATION_REPORT.md`](N619_IMPLEMENTATION_REPORT.md).

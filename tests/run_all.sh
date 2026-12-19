@@ -220,6 +220,7 @@ run_godot "N615 Player dodge & evasion" "--script res://tests/test_n615_player_d
 run_godot "N616 Eldergrove combat audio" "--script res://tests/test_n616_eldergrove_combat_audio.gd" "PASS: All .* N616 Eldergrove Combat Audio"
 run_godot "N617 Ward Pulse audio" "--script res://tests/test_n617_ward_pulse_audio.gd" "PASS: All .* N617 Ward Pulse Audio"
 run_godot "N618 Eldergrove ambient soundscape" "--script res://tests/test_n618_eldergrove_ambient.gd" "PASS: All .* N618 Eldergrove Ambient Soundscape"
+run_godot "N619 Dynamic Eldergrove ambient" "--script res://tests/test_n619_dynamic_eldergrove_ambient.gd" "PASS: All .* N619 Dynamic Eldergrove Ambient"
 # --- Save guard (after): the real user data dir must be unchanged ---
 FP_AFTER="$(real_dir_fingerprint)"
 echo "== Save guard (after): real user data fingerprint = ${FP_AFTER}"
