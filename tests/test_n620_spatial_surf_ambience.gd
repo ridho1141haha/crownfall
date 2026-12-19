@@ -305,6 +305,9 @@ func _run() -> void:
 	await _wait_for_scene(MAIN_SCENE)
 	_check(_count_surf_emitters(root) == 0, "Final return to Main Menu leaves zero spatial surf emitters")
 	director.stop_all()
+	if current_scene != null and is_instance_valid(current_scene):
+		current_scene.queue_free()
+	await create_timer(0.25).timeout
 	_finish()
 
 

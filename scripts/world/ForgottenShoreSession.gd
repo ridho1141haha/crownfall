@@ -193,6 +193,15 @@ func _teardown_spatial_surf_ambience() -> void:
 	_spatial_surf_player = null
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		if _spatial_surf_player != null and is_instance_valid(_spatial_surf_player):
+			_spatial_surf_player.stream_paused = true
+	elif what == NOTIFICATION_UNPAUSED:
+		if _spatial_surf_player != null and is_instance_valid(_spatial_surf_player):
+			_spatial_surf_player.stream_paused = false
+
+
 func _exit_tree() -> void:
 	if _departure_in_progress and not _scene_change_committed:
 		cancel_voyage_transition("scene_unloaded")

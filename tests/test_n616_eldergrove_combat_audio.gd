@@ -135,7 +135,8 @@ func _process(_delta: float) -> bool:
 		if current_scene == null or current_scene.name != "ForgottenShore":
 			return false
 		var director := root.get_node_or_null("AudioManager")
-		_check(director != null and _has_active_target(director.music, "music_shore") and _has_active_target(director.environment, "ambient_surf") and _no_duplicate_active_tracks(director.music) and _no_duplicate_active_tracks(director.environment), "Forgotten Shore activates music_shore and ambient_surf without duplicate playback")
+		var surf_emitter: AudioStreamPlayer2D = current_scene.call("get_spatial_surf_player") as AudioStreamPlayer2D
+		_check(director != null and _has_active_target(director.music, "music_shore") and not _has_active_target(director.environment, "ambient_surf") and surf_emitter != null and surf_emitter.playing and surf_emitter.stream != null and surf_emitter.stream.resource_path == "res://assets/audio/ambient_surf.ogg" and _no_duplicate_active_tracks(director.music) and _no_duplicate_active_tracks(director.environment), "Forgotten Shore activates global music_shore and spatial ambient_surf without duplicate playback")
 		_base_payload = current_scene.call("build_save_payload") as Dictionary
 		_old_fx = current_scene.get("fx") as ShoreFX
 		_check(_old_fx != null and _old_fx.has_valid_sfx_player(), "Forgotten Shore holds an active ShoreFX instance before departure")
