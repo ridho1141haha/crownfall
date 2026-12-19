@@ -156,7 +156,7 @@ func _process(_delta: float) -> bool:
 		_check(eg.sfx_player != null and eg.sfx_player is AudioStreamPlayer and eg.sfx_player.is_inside_tree(), "EldergroveForest.tscn provides an active SFXPlayer AudioStreamPlayer node")
 		_check(fx.has_valid_sfx_player(), "ShoreFX holds a valid in-tree SFXPlayer reference")
 		_check(director != null and _has_active_target(director.music, "music_day") and _has_active_target(director.environment, "ambient_forest") and _no_duplicate_active_tracks(director.music) and _no_duplicate_active_tracks(director.environment), "Eldergrove Daylight activates music_day and ambient_forest without duplicate playback")
-		_check(eg.ambient_player != null and eg.ambient_player.is_ambient_playing(), "EldergroveAmbientPlayer is playing during Daylight")
+		_check(eg.ambient_player != null and eg.ambient_player.playing, "EldergroveAmbientPlayer is playing during Daylight")
 
 		# Verify all 6 combat audio WAV assets exist on disk
 		for sfx_id: String in [
@@ -176,7 +176,7 @@ func _process(_delta: float) -> bool:
 		player.facing_direction = 1
 		_check(player.try_dodge(1.0), "Player activated dodge for audio check")
 		_check(fx.get_last_played_sfx() == EldergroveForestArrival.COMBAT_SFX_DODGE and fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_DODGE) == 1, "Dodge activation triggers sfx_dodge exactly once")
-		_check(eg.ambient_player != null and eg.ambient_player.is_ambient_playing() and _has_active_target(director.environment, "ambient_forest"), "Combat SFX remains isolated from ambient playback")
+		_check(eg.ambient_player != null and eg.ambient_player.playing and _has_active_target(director.environment, "ambient_forest"), "Combat SFX remains isolated from ambient playback")
 		_check(not player.try_dodge(1.0) and fx.get_sfx_play_count(EldergroveForestArrival.COMBAT_SFX_DODGE) == 1, "Rejected dodge while active triggers no extra dodge audio")
 		_step_player(player, PlayerController.DODGE_DURATION_SEC + 0.05, 0.02)
 		_step_player(player, PlayerController.DODGE_COOLDOWN_SEC + 0.05, 0.05)
@@ -376,7 +376,7 @@ func _process(_delta: float) -> bool:
 		var director := root.get_node_or_null("AudioManager")
 		_check(eg2.is_restored_from_continue(), "Continue restored EldergroveForest.tscn cleanly")
 		_check(fx2 != null and fx2.has_valid_sfx_player(), "Restored Eldergrove scene initialized a fresh valid ShoreFX + SFXPlayer")
-		_check(director != null and _has_active_target(director.music, "music_day") and _has_active_target(director.environment, "ambient_forest") and eg2.ambient_player != null and eg2.ambient_player.is_ambient_playing(), "Continue restoration resumes Eldergrove music, environment bed, and EldergroveAmbientPlayer cleanly")
+		_check(director != null and _has_active_target(director.music, "music_day") and _has_active_target(director.environment, "ambient_forest") and eg2.ambient_player != null and eg2.ambient_player.playing, "Continue restoration resumes Eldergrove music, environment bed, and EldergroveAmbientPlayer cleanly")
 		fx2.reset_sfx_telemetry()
 		_check(eg2.player.try_dodge(1.0) and fx2.get_last_played_sfx() == EldergroveForestArrival.COMBAT_SFX_DODGE, "Dodge audio triggers cleanly after Continue reload")
 		_check(SaveManager.SCHEMA_VERSION == 2, "SaveManager schema version remains v2 after Continue")
