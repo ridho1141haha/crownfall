@@ -191,6 +191,7 @@ run_godot "N44 full flow" "--script res://tests/test_n44_full_flow.gd" "PASS: Al
 run_godot "N45A voyage shipwreck" "--script res://tests/test_n45a_voyage_shipwreck.gd" "PASS: All .* N45A Voyage Shipwreck"
 run_godot "N45B forgotten shore handoff" "--script res://tests/test_n45b_forgotten_shore_handoff.gd" "PASS: All .* N45B Forgotten Shore Handoff"
 run_godot "N45C real handoff integration" "--script res://tests/test_n45c_real_handoff_integration.gd" "PASS: All .* N45C Real Handoff Integration"
+run_godot "N45 full New Game flow" "--script res://tests/test_n45_full_new_game_flow.gd" "PASS: All .* N45 Full New Game Flow"
 run_godot "N50 chapter1 boundary" "--script res://tests/test_n50_chapter1_boundary.gd" "PASS: All .* N50 Chapter I Boundary"
 run_godot "N51 first foothold" "--script res://tests/test_n51_foothold_beat.gd" "PASS: All .* N51 First Foothold"
 run_godot "N52 first night narrative" "--script res://tests/test_n52_first_night_narrative.gd" "PASS: All .* N52 First Night Narrative"

@@ -124,7 +124,8 @@ jobs:
             "PASS: All .* N616 Eldergrove Combat Audio" \
             "PASS: All .* N617 Ward Pulse Audio" \
             "PASS: All .* N618 Eldergrove Ambient Soundscape" \
-            "PASS: All .* N619 Dynamic Eldergrove Ambient"; do
+            "PASS: All .* N619 Dynamic Eldergrove Ambient" \
+            "PASS: All .* N45 Full New Game Flow"; do
             grep -q "${marker}" /tmp/crownfall_run_all.log || { echo "MISSING REQUIRED COVERAGE MARKER: ${marker}"; exit 1; }
           done
           echo "COVERAGE GATE OK: all ${EXPECTED_COUNT} sandboxed Godot steps ran with failed=0 skipped=0."

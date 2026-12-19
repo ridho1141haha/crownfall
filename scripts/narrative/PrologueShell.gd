@@ -86,6 +86,14 @@ const AUTOSTART_META: String = "crownfall_prologue_autostart"
 ## exploration segment after pl_02). Production never sets it, so exploration
 ## is the default. Same injection convention as AUTOSTART_META.
 const EXPLORATION_META: String = "crownfall_prologue_exploration"
+## Engine meta override that keeps the N4.4 terminal-boundary behavior (no
+## automatic voyage sequence after pl_06). Production never sets it, so
+## automatic pl_06 -> pl_07 progression is the default.
+const AUTO_VOYAGE_META: String = "crownfall_prologue_auto_voyage"
+## Engine meta override that keeps the N4.5-A terminal-boundary behavior (no
+## automatic Forgotten Shore handoff after pl_08). Production never sets it,
+## so automatic pl_08 -> pl_09 progression is the default.
+const AUTO_HANDOFF_META: String = "crownfall_prologue_auto_handoff"
 ## Engine meta override for the explorer texture path — headless tests inject
 ## a nonexistent path to prove the failed-setup path leaves no stale state.
 const STAGE_TEXTURE_META: String = "crownfall_prologue_stage_texture"
@@ -501,6 +509,14 @@ func _exploration_enabled() -> bool:
 	return bool(Engine.get_meta(EXPLORATION_META, true))
 
 
+func _auto_voyage_enabled() -> bool:
+	return bool(Engine.get_meta(AUTO_VOYAGE_META, true))
+
+
+func _auto_handoff_enabled() -> bool:
+	return bool(Engine.get_meta(AUTO_HANDOFF_META, true))
+
+
 ## Enters the exploration segment (pl_03) after the authored chain structurally
 ## ends. Build order is fail-closed: a texture load failure or a failed
 ## stage.setup() frees the stage, records NOTHING, acquires NO lock, and falls
@@ -705,7 +721,22 @@ func _finish_n44_boundary() -> void:
 		_exploration_stage.end_segment()
 	if _vision_runner != null and _vision_runner.is_running():
 		_vision_runner.cancel()
-	_set_n44_boundary_status()
+	if _auto_voyage_enabled() and not _exit_started:
+		_voyage_generation += 1
+		call_deferred("_auto_start_voyage_deferred", _voyage_generation)
+	else:
+		_set_n44_boundary_status()
+
+
+func _auto_start_voyage_deferred(expected_generation: int) -> void:
+	if _exit_started or not is_inside_tree():
+		return
+	if expected_generation != _voyage_generation:
+		return
+	if not _auto_voyage_enabled():
+		return
+	if not start_voyage_sequence():
+		_set_n44_boundary_status()
 
 
 func _set_n44_boundary_status() -> void:
@@ -1124,7 +1155,22 @@ func _finish_n45a_boundary() -> void:
 	_voyage_beat_id = ""
 	_n45a_boundary_reached = true
 	_hide_voyage_overlay()
-	_set_n45a_boundary_status()
+	if _auto_handoff_enabled() and not _exit_started:
+		_handoff_generation += 1
+		call_deferred("_auto_start_handoff_deferred", _handoff_generation)
+	else:
+		_set_n45a_boundary_status()
+
+
+func _auto_start_handoff_deferred(expected_generation: int) -> void:
+	if _exit_started or not is_inside_tree():
+		return
+	if expected_generation != _handoff_generation:
+		return
+	if not _auto_handoff_enabled():
+		return
+	if not start_shore_handoff():
+		_set_n45a_boundary_status()
 
 
 func _set_n45a_boundary_status() -> void:

@@ -157,6 +157,8 @@ func _initialize() -> void:
 	Engine.set_meta("crownfall_profile_path", PROFILE_FALSE)
 	Engine.set_meta("crownfall_menu_save_path", SAVE_NONE)
 	Engine.set_meta(AUTOSTART_META, false)
+	Engine.set_meta("crownfall_prologue_auto_voyage", false)
+	Engine.set_meta("crownfall_prologue_auto_handoff", false)
 
 	# Authored sequence data checks (no runtime side effects)
 	var seq7: Dictionary = PrologueBeats.voyage_sequence()
@@ -536,6 +538,8 @@ func _process(_delta: float) -> bool:
 			if DirAccess.dir_exists_absolute(TEST_DIR):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_DIR))
 			Engine.remove_meta(AUTOSTART_META)
+			Engine.remove_meta("crownfall_prologue_auto_voyage")
+			Engine.remove_meta("crownfall_prologue_auto_handoff")
 			Engine.remove_meta("crownfall_profile_path")
 			Engine.remove_meta("crownfall_menu_save_path")
 			if _failures == 0:

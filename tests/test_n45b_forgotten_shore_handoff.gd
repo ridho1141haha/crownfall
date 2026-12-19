@@ -83,7 +83,7 @@ func _cleanup_isolation() -> void:
 	var abs_dir: String = ProjectSettings.globalize_path(TEST_DIR)
 	if DirAccess.dir_exists_absolute(abs_dir):
 		DirAccess.remove_absolute(abs_dir)
-	for key: String in [AUTOSTART_META, EXPLORATION_META, "crownfall_profile_path", "crownfall_menu_save_path", "crownfall_load_on_start"]:
+	for key: String in [AUTOSTART_META, EXPLORATION_META, "crownfall_prologue_auto_voyage", "crownfall_prologue_auto_handoff", "crownfall_profile_path", "crownfall_menu_save_path", "crownfall_load_on_start"]:
 		if Engine.has_meta(key):
 			Engine.remove_meta(key)
 
@@ -91,6 +91,8 @@ func _cleanup_isolation() -> void:
 func _load_fresh_shell() -> Control:
 	Engine.set_meta(AUTOSTART_META, false)
 	Engine.set_meta(EXPLORATION_META, true)
+	Engine.set_meta("crownfall_prologue_auto_voyage", false)
+	Engine.set_meta("crownfall_prologue_auto_handoff", false)
 	change_scene_to_file(MAIN_SCENE)
 	for _i: int in range(120):
 		if current_scene != null and current_scene.name == "Main":
