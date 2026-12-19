@@ -7,6 +7,15 @@ This changelog records repository changes that actually occurred. Planned featur
 
 ---
 
+## [2026-12-19] N4.5: Automatic Prologue Flow Integration
+
+**Type:** Prologue production flow integration & end-to-end regression coverage (N4.5)
+**Branch:** `fix/n45-prologue-auto-flow`
+
+- Connected the N4.4 (`_finish_n44_boundary()`) and N4.5-A (`_finish_n45a_boundary()`) boundaries in `scripts/narrative/PrologueShell.gd` via deferred, generation-guarded transitions (`_auto_start_voyage_deferred`, `_auto_start_handoff_deferred`) controlled by production-default `AUTO_VOYAGE_META` / `AUTO_HANDOFF_META` flags so normal `New Game` automatically flows `pl_01`–`pl_06` → `pl_07`–`pl_08` → `pl_09` → `ForgottenShore.tscn` → `PrologueHandoffBridge` acknowledgment → `PlayerProfile.prologue_completed_once = true`.
+- Preserved `PrologueHandoffBridge` two-stage handshake, Skip/Cancel/Exit teardown safety, Development Exit button, `SaveManager` schema v2, and all 14 existing Prologue regression suites (with explicit boundary opt-out in legacy epoch-scoped boundary tests).
+- Added end-to-end production flow test `tests/test_n45_full_new_game_flow.gd` (booting from real `Main.tscn` `PlayButton` with production defaults), registered it in `tests/run_all.sh` and `.github/workflows/godot-ci.yml`, and documented verification scope (distinguishing sequence implementation, automatic production wiring, automated CI verification, and remaining manual desktop QA) in `docs/narrative/N45_AUTO_FLOW_INTEGRATION_REPORT.md` and `docs/NARRATIVE_IMPLEMENTATION_ROADMAP.md`.
+
 ## [2026-12-18] N6.19: Dynamic Eldergrove Ambient Soundscape
 
 **Type:** Eldergrove dynamic ambient audio presentation milestone slice (N6.19)

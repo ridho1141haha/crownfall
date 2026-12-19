@@ -28,6 +28,7 @@ func _run() -> void:
 	Input.action_release("move_right")
 	Engine.remove_meta("crownfall_prologue_autostart")
 	Engine.remove_meta("crownfall_prologue_exploration")
+	Engine.remove_meta("crownfall_prologue_auto_voyage")
 	if _failures == 0:
 		print("PASS: All %d N44D Vision Sequence checks completed with 0 failures." % _checks)
 		quit(0)
@@ -57,6 +58,7 @@ func _pulse_interact() -> void:
 func _setup_shell_at_pl06() -> Dictionary:
 	Engine.set_meta("crownfall_prologue_autostart", false)
 	Engine.set_meta("crownfall_prologue_exploration", true)
+	Engine.set_meta("crownfall_prologue_auto_voyage", false)
 	change_scene_to_file("res://scenes/main/Main.tscn")
 	await process_frame
 	change_scene_to_file("res://scenes/narrative/PrologueShell.tscn")
