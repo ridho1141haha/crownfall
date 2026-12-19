@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main, feature/n619-dynamic-eldergrove-ambient ]
+    branches: [ main ]
 
 env:
   GODOT_TARGET_VERSION: "4.7.2"

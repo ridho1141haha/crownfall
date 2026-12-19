@@ -70,6 +70,8 @@ const COMBAT_SFX_PLAYER_HIT: String = "sfx_hit"
 const COMBAT_SFX_EVADE: String = "sfx_evade"
 const COMBAT_SFX_THREAT_DEFEAT: String = "sfx_threat_defeat"
 const COMBAT_SFX_WARD_PULSE: String = "sfx_ward_pulse"
+const COMBAT_SFX_BREACH: String = "sfx_breach"
+const WORLD_SFX_DAWN: String = "sfx_dawn"
 const SFX_MIN_INTERVAL_DODGE_SEC: float = 0.08
 const SFX_MIN_INTERVAL_SWING_SEC: float = 0.12
 const SFX_MIN_INTERVAL_WINDUP_SEC: float = 0.16
@@ -78,6 +80,7 @@ const SFX_MIN_INTERVAL_HIT_SEC: float = 0.12
 const SFX_MIN_INTERVAL_EVADE_SEC: float = 0.14
 const SFX_MIN_INTERVAL_DEFEAT_SEC: float = 0.15
 const SFX_MIN_INTERVAL_WARD_PULSE_SEC: float = 0.22
+const SFX_MIN_INTERVAL_BREACH_SEC: float = 0.20
 
 const ELDERGROVE_NODES: Array[Dictionary] = [
 	{
@@ -1275,7 +1278,7 @@ func _on_night_threat_blocked(_day_number: int, _threat_x: float) -> void:
 
 
 func _on_camp_protection_breached(_day_number: int, _archetype: String, _threat_x: float) -> void:
-	fx.play_sfx("sfx_breach")
+	_play_combat_sfx(COMBAT_SFX_BREACH, SFX_MIN_INTERVAL_BREACH_SEC)
 	_refresh_camp_visuals()
 	if night_survival != null:
 		if night_survival.is_camp_compromised(_first_camp_built):
@@ -1311,7 +1314,6 @@ func _on_player_overwhelmed(day_number: int, _archetype: String) -> void:
 		_set_feedback("%sOverwhelmed! Retreated to safety (-1G)." % prefix)
 	else:
 		_set_feedback("%sOverwhelmed! Retreated to safety." % prefix)
-	fx.play_sfx("sfx_breach")
 	player_retreated.emit(day_number, gold_lost)
 
 
@@ -1353,10 +1355,11 @@ func _update_night_survival(delta: float) -> void:
 
 
 func _on_sunrise_reached(completed_day: int) -> void:
-	fx.play_sfx("sfx_dawn")
 	if completed_day <= 0 or completed_day <= _last_sunrise_completed_day:
 		return
 	_last_sunrise_completed_day = completed_day
+	if fx != null:
+		fx.play_sfx(WORLD_SFX_DAWN)
 	if night_survival != null:
 		night_survival.on_sunrise_reached(completed_day)
 	_refresh_gameplay_hud()
