@@ -165,7 +165,13 @@ var _shore_title_backdrop: ColorRect = null
 var _shore_title_label: Label = null
 
 
+var _cue_pool: AudioVoicePool
+
+
 func _ready() -> void:
+	var anchor := AudioStreamPlayer.new()
+	add_child(anchor)
+	_cue_pool = AudioVoicePool.new(anchor, 3)
 	get_node("/root/AudioManager").select("prologue")
 	_initialize_runtime()
 	if bool(Engine.get_meta(AUTOSTART_META, true)):
@@ -838,12 +844,8 @@ func _set_cancelled_exploration_status() -> void:
 ## the beat staging channel — no new runner ops were added for N4.2.
 func _on_sequence_cue(cue_id: String) -> void:
 	if cue_id in ["stage_pl06_awakening", "stage_pl09_crown_continuity", "stage_pl08_shipwreck"]:
-		var cue := AudioStreamPlayer.new()
-		cue.bus = "World"
-		cue.stream = load("res://assets/audio/sfx_storm.wav" if cue_id == "stage_pl08_shipwreck" else "res://assets/audio/sfx_crown.wav")
-		add_child(cue)
-		cue.finished.connect(cue.queue_free)
-		cue.play()
+		if _cue_pool != null:
+			_cue_pool.trigger("sfx_storm" if cue_id == "stage_pl08_shipwreck" else "sfx_crown")
 	if _cue_observer.is_valid():
 		_cue_observer.call(cue_id)
 	if _voyage_active and (cue_id.begins_with("stage_pl07_") or cue_id.begins_with("stage_pl08_")):
@@ -1157,6 +1159,9 @@ func _abort_voyage_segment(update_status: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if _cue_pool != null:
+		_cue_pool.release()
+		_cue_pool = null
 	_voyage_generation += 1
 	_voyage_active = false
 	_voyage_beat_id = ""

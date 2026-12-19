@@ -1,240 +1,430 @@
 {
   "sfx_coin": {
+    "sources": [
+      "money-coin-drop",
+      "harp:83"
+    ],
+    "sha256": "4965e1a8ccacb1e62a4746479d8559debdbb6e819f72ff637c12eb3a91115b09",
     "file": "sfx_coin.wav",
-    "seconds": 0.5171,
+    "seconds": 0.48,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -10
   },
   "sfx_build": {
+    "sources": [
+      "hammer/nail",
+      "hit/wood"
+    ],
+    "sha256": "5a378a694e299f9140398fd28a51ce022cbd69e56dbb21ccfabb35c1a2e69b18",
     "file": "sfx_build.wav",
-    "seconds": 0.372,
+    "seconds": 0.55,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -9
   },
   "sfx_hit": {
+    "sources": [
+      "punch/body",
+      "impact-heavy-firm"
+    ],
+    "sha256": "55ac11aeb6930e0046dd132bf06860b8c10f3e875bad3bb8fdc9a734791edefc",
     "file": "sfx_hit.wav",
-    "seconds": 0.323,
+    "seconds": 0.39,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -7
   },
   "sfx_bow": {
+    "sources": [
+      "bow/shot",
+      "whoosh-fast-soft"
+    ],
+    "sha256": "46ae272d39aab6c5908ba1987077ddd19eb235e003f63958c1da3bad703f206f",
     "file": "sfx_bow.wav",
-    "seconds": 0.282,
-    "channels": 1,
-    "loop": false,
-    "target_peak_dbfs": -9
-  },
-  "sfx_dodge": {
-    "file": "sfx_dodge.wav",
-    "seconds": 0.26,
-    "channels": 1,
-    "loop": false,
-    "target_peak_dbfs": -11
-  },
-  "sfx_evade": {
-    "file": "sfx_evade.wav",
-    "seconds": 0.35,
+    "seconds": 0.27,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -10
   },
+  "sfx_dodge": {
+    "sources": [
+      "cloth/rustle",
+      "whoosh-fast-medium"
+    ],
+    "sha256": "0daaf7b751cb7b444570f20bc93e4ff40a6f3458acc0f41a7e09b65f8430e96f",
+    "file": "sfx_dodge.wav",
+    "seconds": 0.29,
+    "channels": 1,
+    "loop": false,
+    "target_peak_dbfs": -10
+  },
+  "sfx_evade": {
+    "sources": [
+      "whoosh-fast-soft",
+      "shimmer-short-soft"
+    ],
+    "sha256": "23ddec289cfb61a50cd50898d082dfe7e5251d34eaf7aed5d06e41b09a90e6e0",
+    "file": "sfx_evade.wav",
+    "seconds": 0.48,
+    "channels": 1,
+    "loop": false,
+    "target_peak_dbfs": -11
+  },
   "sfx_threat_windup": {
+    "sources": [
+      "bear/growl",
+      "sword/draw"
+    ],
+    "sha256": "86730a678fd7eb1d16f5135e5580dd68f9ff28b5f066ff3b399136c096e349c0",
     "file": "sfx_threat_windup.wav",
-    "seconds": 0.47,
+    "seconds": 0.57,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -8
   },
   "sfx_threat_attack": {
+    "sources": [
+      "clash/sword",
+      "impact-medium-firm"
+    ],
+    "sha256": "e4b6ed8af7cc5193e8a14ac5c823c1a04a8bfbfc6bb1a18dae86e2e5065ff617",
     "file": "sfx_threat_attack.wav",
-    "seconds": 0.36,
+    "seconds": 0.61,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -9
   },
   "sfx_threat_defeat": {
+    "sources": [
+      "bear/growl",
+      "impact-heavy-hard",
+      "ice/crack"
+    ],
+    "sha256": "4ecceba36b2a1c0c74298853383b73fd49f4495abca8f84a1d211721f054c023",
     "file": "sfx_threat_defeat.wav",
-    "seconds": 0.58,
+    "seconds": 0.81,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -9
   },
   "sfx_ward_pulse": {
+    "sources": [
+      "impact-deep-soft",
+      "harp:64",
+      "harp:71",
+      "shimmer-medium-soft"
+    ],
+    "sha256": "57c44799ec382c127770df7effd1b542b72303923fb49bba4280354991f1cbed",
     "file": "sfx_ward_pulse.wav",
-    "seconds": 1.01,
+    "seconds": 1.26,
     "channels": 1,
     "loop": false,
-    "target_peak_dbfs": -8
-  },
-  "sfx_sunset": {
-    "file": "sfx_sunset.wav",
-    "seconds": 1.5461,
-    "channels": 1,
-    "loop": false,
-    "target_peak_dbfs": -12
-  },
-  "sfx_night": {
-    "file": "sfx_night.wav",
-    "seconds": 1.5461,
-    "channels": 1,
-    "loop": false,
-    "target_peak_dbfs": -12
-  },
-  "sfx_dawn": {
-    "file": "sfx_dawn.wav",
-    "seconds": 1.5461,
-    "channels": 1,
-    "loop": false,
-    "target_peak_dbfs": -12
-  },
-  "sfx_rest": {
-    "file": "sfx_rest.wav",
-    "seconds": 1.5461,
-    "channels": 1,
-    "loop": false,
-    "target_peak_dbfs": -12
-  },
-  "sfx_recruit": {
-    "file": "sfx_recruit.wav",
-    "seconds": 1.403,
-    "channels": 1,
-    "loop": false,
-    "target_peak_dbfs": -12
-  },
-  "sfx_crown": {
-    "file": "sfx_crown.wav",
-    "seconds": 1.689,
-    "channels": 1,
-    "loop": false,
-    "target_peak_dbfs": -12
+    "target_peak_dbfs": -9
   },
   "sfx_fire": {
+    "sources": [
+      "fire/whoosh",
+      "ice/crack"
+    ],
+    "sha256": "4502b4acabfb627b650466436ce24b7c193d835c10616255afb93ec2ce47f2cb",
     "file": "sfx_fire.wav",
-    "seconds": 0.43,
+    "seconds": 0.86,
     "channels": 1,
     "loop": false,
-    "target_peak_dbfs": -11
+    "target_peak_dbfs": -10
   },
   "sfx_repair": {
+    "sources": [
+      "hit/wood",
+      "hammer/nail"
+    ],
+    "sha256": "a41162a38ecd93c9e0e97d08825628daf4a5c7f26bb865f86c6f38746bd1980d",
     "file": "sfx_repair.wav",
-    "seconds": 0.41,
+    "seconds": 0.54,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -10
   },
   "sfx_step": {
+    "sources": [
+      "step/grass",
+      "step/leaves"
+    ],
+    "sha256": "ffde513b34983c29369401164d8cb1a08f10156fcec0b4a0dc243e648ddfa8a2",
     "file": "sfx_step.wav",
-    "seconds": 0.13,
+    "seconds": 0.34,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -17
   },
   "sfx_breach": {
+    "sources": [
+      "break/crate",
+      "impact-deep-hard"
+    ],
+    "sha256": "828859ea4005d29405cab33c7b1b11f2c445bb3f7ea942da18717cd3871332e3",
     "file": "sfx_breach.wav",
-    "seconds": 0.72,
+    "seconds": 1.15,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -8
   },
   "sfx_swing": {
+    "sources": [
+      "sword/swing",
+      "cloth/rustle"
+    ],
+    "sha256": "39363adbab43682e7516480a59ccae010498a0565d299d82b28c0c63d29508a2",
     "file": "sfx_swing.wav",
-    "seconds": 0.165,
-    "channels": 1,
-    "loop": false,
-    "target_peak_dbfs": -12
-  },
-  "sfx_storm": {
-    "file": "sfx_storm.wav",
-    "seconds": 2.6,
+    "seconds": 0.36,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -11
   },
+  "sfx_storm": {
+    "sources": [
+      "thunder/crack",
+      "break/crate",
+      "thunder/roll"
+    ],
+    "sha256": "fc241165873fbddd78c903fc34bf98d00020e99394b3d04068135924ac304001",
+    "file": "sfx_storm.wav",
+    "seconds": 3.6,
+    "channels": 1,
+    "loop": false,
+    "target_peak_dbfs": -10
+  },
   "sfx_click": {
+    "sources": [
+      "click-latch-soft",
+      "marimba:72"
+    ],
+    "sha256": "41a3e55e8e3a5d47709d07ce8739bd90cbf1dc0ad47aaee423a311feb7cbb997",
     "file": "sfx_click.wav",
-    "seconds": 0.188,
+    "seconds": 0.14,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -14
   },
   "sfx_hover": {
+    "sources": [
+      "click-hover-soft",
+      "marimba:76"
+    ],
+    "sha256": "80dced57d2ef3230fe963a6a8ff9f9afa55904fda8ec5ffbeee0f82b53729054",
     "file": "sfx_hover.wav",
-    "seconds": 0.1,
+    "seconds": 0.105,
     "channels": 1,
     "loop": false,
     "target_peak_dbfs": -19
   },
   "sfx_error": {
+    "sources": [
+      "notification-failure-knock",
+      "marimba:50"
+    ],
+    "sha256": "4be7b0e63b81ef0c97e6e79018af77649e53f14d6f71f4eaba534efe2efa674d",
     "file": "sfx_error.wav",
-    "seconds": 0.28,
+    "seconds": 0.36,
     "channels": 1,
     "loop": false,
-    "target_peak_dbfs": -13
+    "target_peak_dbfs": -14
+  },
+  "sfx_sunset": {
+    "sources": [
+      "upright_piano:71",
+      "upright_piano:64",
+      "upright_piano:57"
+    ],
+    "sha256": "76f4ae3297e447876a1998a1ff2c5812b65b3e81c93c6bf1d8828f1c232dc965",
+    "file": "sfx_sunset.wav",
+    "seconds": 1.95,
+    "channels": 1,
+    "loop": false,
+    "target_peak_dbfs": -12
+  },
+  "sfx_night": {
+    "sources": [
+      "pizzicato:64",
+      "pizzicato:59",
+      "pizzicato:52"
+    ],
+    "sha256": "802e498869c3247486a5af07e71e98c1d1917c75937de0f0e521c5eef50aa050",
+    "file": "sfx_night.wav",
+    "seconds": 1.95,
+    "channels": 1,
+    "loop": false,
+    "target_peak_dbfs": -12
+  },
+  "sfx_dawn": {
+    "sources": [
+      "harp:60",
+      "harp:67",
+      "harp:71",
+      "harp:76"
+    ],
+    "sha256": "1c5ebb8e9a8b5281ebd63b555cb6b11c2da53c7b73916e105c3c32cec7fa2ea5",
+    "file": "sfx_dawn.wav",
+    "seconds": 1.95,
+    "channels": 1,
+    "loop": false,
+    "target_peak_dbfs": -12
+  },
+  "sfx_rest": {
+    "sources": [
+      "upright_piano:57",
+      "upright_piano:64",
+      "upright_piano:67"
+    ],
+    "sha256": "b9ff72af991374e118ae6f5489e392d42ce97c0b4510afaefc7bd82df31c2da8",
+    "file": "sfx_rest.wav",
+    "seconds": 1.95,
+    "channels": 1,
+    "loop": false,
+    "target_peak_dbfs": -12
+  },
+  "sfx_recruit": {
+    "sources": [
+      "marimba:64",
+      "marimba:67",
+      "marimba:74"
+    ],
+    "sha256": "7b716306a63736bb95607dec5515a0579365648525fa6e28dfca08a18039a754",
+    "file": "sfx_recruit.wav",
+    "seconds": 1.95,
+    "channels": 1,
+    "loop": false,
+    "target_peak_dbfs": -12
+  },
+  "sfx_crown": {
+    "sources": [
+      "harp:64",
+      "harp:71",
+      "harp:69",
+      "harp:76"
+    ],
+    "sha256": "c5850ca2d5c97531385aa63c57534cf92947c92158f9f15d4920d37ecdfbdb8b",
+    "file": "sfx_crown.wav",
+    "seconds": 1.95,
+    "channels": 1,
+    "loop": false,
+    "target_peak_dbfs": -12
   },
   "music_menu": {
+    "sources": [
+      "harp",
+      "pizzicato",
+      "upright_piano"
+    ],
+    "sha256": "627d0f99855daa66716953b8e29110144c05eba4d6dc13e5415c364d884face0",
     "file": "music_menu.ogg",
-    "seconds": 40.0,
+    "seconds": 80.0,
     "channels": 2,
     "loop": true,
     "target_peak_dbfs": -8
   },
   "music_prologue": {
+    "sources": [
+      "harp",
+      "pizzicato",
+      "upright_piano"
+    ],
+    "sha256": "018fd776216cdf25742dfc5794b091647701f58bce39d87eb1ac50d799f50578",
     "file": "music_prologue.ogg",
-    "seconds": 40.0,
+    "seconds": 96.0,
     "channels": 2,
     "loop": true,
     "target_peak_dbfs": -8
   },
   "music_shore": {
+    "sources": [
+      "harp",
+      "marimba",
+      "pizzicato",
+      "upright_piano"
+    ],
+    "sha256": "e431caa13cbfb80f083e4e87926890c5fe3021621e89e740385269c80f0bf66e",
     "file": "music_shore.ogg",
-    "seconds": 40.0,
+    "seconds": 72.0,
     "channels": 2,
     "loop": true,
     "target_peak_dbfs": -8
   },
   "music_day": {
+    "sources": [
+      "harp",
+      "pizzicato",
+      "upright_piano"
+    ],
+    "sha256": "599136cf48477c1b2d4008a7bff18b29a1425291fd2dfc3f9d81124c63ac5f5a",
     "file": "music_day.ogg",
-    "seconds": 40.0,
+    "seconds": 76.8,
     "channels": 2,
     "loop": true,
     "target_peak_dbfs": -8
   },
   "music_sunset": {
+    "sources": [
+      "harp",
+      "pizzicato",
+      "upright_piano"
+    ],
+    "sha256": "7b5f79a8f1df05be457edebb50b57460ee50d5eef7853e950bb9299b94d87cf3",
     "file": "music_sunset.ogg",
-    "seconds": 40.0,
+    "seconds": 90.0,
     "channels": 2,
     "loop": true,
     "target_peak_dbfs": -8
   },
   "music_night": {
+    "sources": [
+      "harp",
+      "pizzicato",
+      "upright_piano"
+    ],
+    "sha256": "deccae258f39ccdd4db88d6377cf7e88a1ba500b24cb78454d2e8c129f27c5ff",
     "file": "music_night.ogg",
-    "seconds": 40.0,
+    "seconds": 96.0,
     "channels": 2,
     "loop": true,
     "target_peak_dbfs": -8
   },
   "ambient_surf": {
+    "sources": [
+      "waves/sand",
+      "waves/rocks"
+    ],
+    "sha256": "b4eb05441cafafcf9366399c0117bed39e98941fa926d632b8868c13e3bf8dac",
     "file": "ambient_surf.ogg",
-    "seconds": 24.0,
+    "seconds": 32.0,
     "channels": 2,
     "loop": true,
-    "target_peak_dbfs": -15
+    "target_peak_dbfs": -14
   },
   "ambient_forest": {
+    "sources": [
+      "wind/trees",
+      "forest/morning"
+    ],
+    "sha256": "aba9b58d3971db793c45b045c22a7dee3ed0ce27a73715d462374fd389403ade",
     "file": "ambient_forest.ogg",
-    "seconds": 24.0,
+    "seconds": 32.0,
     "channels": 2,
     "loop": true,
-    "target_peak_dbfs": -15
+    "target_peak_dbfs": -14
   },
   "ambient_crickets": {
+    "sources": [
+      "night/crickets",
+      "wind/open",
+      "owl/hoot"
+    ],
+    "sha256": "9ff7d6871a2a4d626ac27a09958ef5e5cd7eb963c2c6641e3591dffa218fc00c",
     "file": "ambient_crickets.ogg",
-    "seconds": 24.0,
+    "seconds": 32.0,
     "channels": 2,
     "loop": true,
-    "target_peak_dbfs": -15
+    "target_peak_dbfs": -14
   }
 }

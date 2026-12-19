@@ -1,27 +1,47 @@
-"""Original Crownfall score and procedural foley. Run from the repository root."""
-from pathlib import Path
+"""Render from Earshot 1.0 and SFX Kit 1.0. See docs/audio/README.md."""
+import hashlib
 import json
+import os
+from functools import lru_cache
+from pathlib import Path
+import subprocess
+import tempfile
+
 import numpy as np
 import soundfile as sf
-from scipy.signal import butter, sosfilt
+import soxr
+from scipy.signal import fftconvolve
+from earshot.make import make
+from earshot.synth import played
 
-ROOT = Path("assets/audio")
 RATE = 44100
-rng = np.random.default_rng(619)
+ROOT = Path("assets/audio")
+KIT = Path(os.environ["KIT"])
+bank = {r["id"]: r for r in json.loads((KIT/"sounds.json").read_text(encoding="utf8"))["sounds"]}
+cache = Path(os.environ.get("CF_CACHE", tempfile.mkdtemp()))
+cache.mkdir(exist_ok=True)
 manifest = {}
+rng = np.random.default_rng(620)
+takes = {}
+beds = ["waves/sand", "waves/rocks", "wind/trees", "forest/morning", "night/crickets", "wind/open"]
+foley = ["hammer/nail", "hit/wood", "punch/body", "bow/shot", "cloth/rustle", "sword/swing",
+         "bear/growl", "clash/sword", "break/crate", "fire/whoosh", "step/leaves", "thunder/crack",
+         "thunder/roll", "sword/draw", "step/grass", "ice/crack", "owl/hoot"]
+for index, design in enumerate(foley + beds):
+    path = cache/(design.replace("/", "_")+".wav")
+    if not path.exists():
+        opts = dict(dur=32, loop=True) if design in beds else {}
+        result = make(sound=design, seed=620+index, out=str(path), sr=RATE, mono=design not in beds, **opts)
+        print(result["summary"].splitlines()[0])
+    x, sr = sf.read(path, always_2d=True)
+    assert sr == RATE
+    takes[design] = x
 
 
-def noise(t, lo, hi):
-    filt = butter(2, [lo, hi], fs=RATE, btype="bandpass", output="sos")
-    x = sosfilt(filt, rng.normal(size=len(t)))
-    return x / np.std(x)
-
-
-def save(name, data, peak, loop=False):
+def save(name, data, peak, sources, loop=False):
     data = data * 10**(peak / 20) / np.max(np.abs(data))
     path = ROOT / (name + (".ogg" if loop else ".wav"))
     if loop:
-        import subprocess
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(RATE),
                         "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "5", str(path)],
                        input=data.astype("<f4").tobytes(), check=True)
@@ -29,122 +49,158 @@ def save(name, data, peak, loop=False):
         sf.write(path, data, RATE, subtype="PCM_16")
     check, rate = sf.read(path)
     assert rate == RATE and len(check) == len(data) and 0.001 < abs(check).max() < 0.99
-    manifest[name] = dict(file=path.name, seconds=round(len(data)/RATE, 4),
+    manifest[name] = dict(sources=sources, sha256=hashlib.sha256(path.read_bytes()).hexdigest(), file=path.name, seconds=round(len(data)/RATE, 4),
                           channels=sf.info(path).channels, loop=loop, target_peak_dbfs=peak)
 
 
-# Layers: offset, duration, starting/ending Hz, amplitude, texture.
-def effect(name, peak, *layers):
-    y = np.zeros(round(RATE * max(a+b for a,b,*_ in layers))+2)
-    for at, dur, f, end, amp, kind in layers:
-        t = np.arange(round(dur*RATE))/RATE
-        u = t/dur
-        phase = 2*np.pi*(f*t+(end-f)*t*u/2)
-        env = (1-np.exp(-t*700))*np.exp(-5*u)*(1-u)
-        if kind in ("air", "grain"):
-            x = noise(t, f, end)
-            if kind == "air":
-                env = np.sin(np.pi*u)**2
-        elif kind == "bell":
-            x = np.sin(phase)+.32*np.sin(2.013*phase)+.13*np.sin(4.16*phase)
-        else:
-            x = np.tanh(1.6*np.sin(phase)+.23*np.sin(3*phase))
-        i = round(at*RATE)
-        y[i:i+len(t)] += amp*x*env
-    save("sfx_"+name, y, peak)
 
 
-effect("coin",-10,(0,.32,1318,1318,.7,"bell"),(.057,.46,1976,1976,.65,"bell"))
-effect("build",-9,(0,.18,230,94,1,"wood"),(0,.12,550,4200,.4,"grain"),(.102,.27,335,125,.65,"wood"))
-effect("hit",-7,(0,.25,190,52,1,"wood"),(0,.15,340,3900,.65,"grain"),(.023,.3,87,54,.5,"wood"))
-effect("bow",-9,(0,.17,650,7200,.38,"air"),(.012,.27,510,176,.9,"wood"),(.02,.22,810,335,.35,"wood"))
-effect("dodge",-11,(0,.26,220,1300,.55,"air"),(.03,.14,1700,5600,.18,"air"))
-effect("evade",-10,(0,.15,2200,7800,.24,"air"),(.03,.32,988,1976,.58,"bell"))
-effect("threat_windup",-8,(0,.46,115,282,.65,"wood"),(.065,.4,450,1410,.3,"air"),(.15,.32,297,580,.42,"wood"))
-effect("threat_attack",-9,(0,.18,620,6900,.45,"grain"),(0,.36,950,840,.7,"bell"),(.01,.2,170,84,.9,"wood"))
-effect("threat_defeat",-9,(0,.58,230,48,.8,"wood"),(.02,.46,180,1600,.35,"air"),(.09,.49,145,39,.8,"wood"))
-effect("ward_pulse",-8,(0,.48,137,74,.8,"wood"),(0,.42,700,4500,.17,"air"),(.04,.78,659,659,.6,"bell"),(.1,.91,988,988,.4,"bell"))
-for name, notes in dict(sunset=[494,330,220],night=[247,165,123],dawn=[392,494,659],
-                        rest=[330,392,494],recruit=[494,659],crown=[659,988,880,1318]).items():
-    effect(name,-12,*[(i*.143,1.26,n,n,.6,"bell") for i,n in enumerate(notes)])
-effect("fire",-11,(0,.43,130,850,.75,"air"),(.02,.38,1500,6500,.3,"grain"))
-effect("repair",-10,(0,.24,375,158,.8,"wood"),(.12,.29,474,180,.8,"wood"),(.12,.25,950,3100,.32,"grain"))
-effect("step",-17,(0,.13,130,760,.6,"grain"),(.02,.11,1100,5100,.3,"air"),(.01,.11,121,74,.42,"wood"))
-effect("breach",-8,(0,.72,120,41,1,"wood"),(.04,.56,90,1300,.65,"grain"),(.13,.32,160,81,.8,"wood"))
-effect("swing",-12,(0,.165,520,3700,.7,"air"))
-effect("storm",-11,(0,2.6,52,440,.8,"air"),(.45,1.8,85,3200,.41,"grain"))
-effect("click",-14,(0,.11,825,635,.9,"wood"),(.018,.17,1318,1318,.33,"bell"))
-effect("hover",-19,(0,.1,988,1046,.7,"bell"))
-effect("error",-13,(0,.16,294,220,.6,"wood"),(.08,.2,220,165,.7,"wood"))
+def edge(x, attack=.003, release=.045):
+    x = x.copy()
+    for reverse, seconds in [(False, attack), (True, release)]:
+        n = min(len(x), round(RATE*seconds))
+        view = x[::-1] if reverse else x
+        view[:n] *= np.linspace(0, 1, n).reshape((n,)+(1,)*(x.ndim-1))
+    return x
 
 
-def note(y, at, seconds, midi, gain, pan, pad=False):
-    t = np.arange(round(seconds*RATE))/RATE
-    f = 440*2**((midi-69)/12)
-    p = 2*np.pi*f*t
-    if pad:
-        x = (np.sin(p)+.47*np.sin(p*1.0025)+.16*np.sin(2*p))*np.sin(np.pi*t/seconds)**2
+def unit(x):
+    return x / max(1e-7, np.max(abs(x)))
+
+
+@lru_cache(None)
+def note(voice, midi):
+    x = played.note(voice, midi, energy=-.38, seed=620+midi, length=3.8)
+    return unit(soxr.resample(x, played.SR, RATE))
+
+
+def source(key):
+    if key in takes:
+        x = takes[key].mean(axis=1)
+        at = np.argmax(abs(x))/RATE
+    elif ":" in key:
+        voice, midi = key.split(":")
+        return note(voice, int(midi)).mean(axis=1)
     else:
-        x = (np.sin(p)+.36*np.sin(2.001*p)+.19*np.sin(3.01*p)*np.exp(-6*t))
-        x *= (1-np.exp(-110*t))*np.exp(-4*t/seconds)*(1-t/seconds)
-    i = round(at*RATE)
-    y[i:i+len(t)] += gain*x[:,None]*np.sqrt([1-pan,pan])
+        row = bank[key]
+        path = KIT/row["file"]
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == row["sha256"]
+        raw, sr = sf.read(path, always_2d=True)
+        x = soxr.resample(raw.mean(axis=1), sr, RATE)
+        at = row["sync"]["at"]
+    # Interactive cues cannot start before the action. Keep a short lead-in.
+    return x[max(0, round((at-.033)*RATE)):]
 
 
-# Sixteen bars of 6/8. Each score has its own progression, register and phrase.
+def effect(name, peak, seconds, *layers):
+    mix = np.zeros(round(seconds*RATE))
+    for key, offset, gain, speed in layers:
+        x = soxr.resample(source(key), RATE*speed, RATE)
+        i = round(offset*RATE)
+        x = edge(x[:len(mix)-i], .001, min(.12, seconds*.25))
+        mix[i:i+len(x)] += unit(x)*gain
+    save("sfx_"+name, edge(mix,.001,.028), peak, [l[0] for l in layers])
+
+
+effect("coin",-10,.48,("money-coin-drop",0,1,1.14),("harp:83",.04,.42,1))
+effect("build",-9,.55,("hammer/nail",0,1,.88),("hit/wood",.19,.74,.81))
+effect("hit",-7,.39,("punch/body",0,1,.92),("impact-heavy-firm",.009,.68,.93))
+effect("bow",-10,.27,("bow/shot",0,1,1),("whoosh-fast-soft",.038,.29,1.22))
+effect("dodge",-10,.29,("cloth/rustle",0,1,1.38),("whoosh-fast-medium",.016,.64,1.18))
+effect("evade",-11,.48,("whoosh-fast-soft",0,.57,1.3),("shimmer-short-soft",.02,.54,1.21))
+effect("threat_windup",-8,.57,("bear/growl",0,.54,1.09),("sword/draw",.03,.86,1.18))
+effect("threat_attack",-9,.61,("clash/sword",0,1,.86),("impact-medium-firm",0,.52,1))
+effect("threat_defeat",-9,.81,("bear/growl",0,.64,.72),("impact-heavy-hard",.1,.98,.81),("ice/crack",.16,.32,.72))
+effect("ward_pulse",-9,1.26,("impact-deep-soft",0,.85,1.11),("harp:64",0,.62,1),("harp:71",.065,.58,1),("shimmer-medium-soft",.09,.44,.88))
+effect("fire",-10,.86,("fire/whoosh",0,1,1.1),("ice/crack",0,.18,1.4))
+effect("repair",-10,.54,("hit/wood",0,.74,1.1),("hammer/nail",.135,1,1.18))
+effect("step",-17,.34,("step/grass",0,.8,1),("step/leaves",0,.64,1.08))
+effect("breach",-8,1.15,("break/crate",0,1,.81),("impact-deep-hard",.015,.86,.87))
+effect("swing",-11,.36,("sword/swing",0,1,1.08),("cloth/rustle",.015,.22,1.35))
+effect("storm",-10,3.6,("thunder/crack",0,.72,1),("break/crate",.06,.67,.73),("thunder/roll",.13,.6,1))
+effect("click",-14,.14,("click-latch-soft",0,.8,1.3),("marimba:72",0,.33,1))
+effect("hover",-19,.105,("click-hover-soft",0,1,.91),("marimba:76",.003,.21,1))
+effect("error",-14,.36,("notification-failure-knock",0,1,.94),("marimba:50",.05,.38,1))
+for event, voice, pitches, gap in [
+    ("sunset","upright_piano",[71,64,57],.23), ("night","pizzicato",[64,59,52],.21),
+    ("dawn","harp",[60,67,71,76],.135), ("rest","upright_piano",[57,64,67],.18),
+    ("recruit","marimba",[64,67,74],.09), ("crown","harp",[64,71,69,76],.19)]:
+    effect(event,-12,1.95,*[(f"{voice}:{m}",i*gap,1-.09*i,1) for i,m in enumerate(pitches)])
+print("Effects complete")
+
+
+# Eight-bar harmonic cells. A second phrase answers the opening crown motif,
+# followed by a stripped-back interlude and a varied return.
 scores = {
-    "menu": ([45,41,48,43,45,41,38,40], [76,83,81,79,72,74,76,71]),
-    "prologue": ([40,36,45,38,40,43,41,40], [71,76,74,67,64,71,69,66]),
-    "shore": ([38,43,48,45,41,48,43,38], [69,76,74,72,67,71,64,62]),
-    "day": ([48,43,45,40,41,48,38,43], [76,79,83,81,72,76,74,67]),
-    "sunset": ([45,40,41,43,45,38,41,40], [71,76,72,69,64,67,62,59]),
-    "night": ([40,36,38,40,35,36,38,40], [66,71,67,64,59,62,57,52]),
+    "menu": (72,"upright_piano",[45,53,48,55,50,45,53,52],[64,71,69,76,74,72,67,64]),
+    "prologue": (60,"harp",[52,48,50,47,45,48,47,52],[71,66,67,64,59,62,60,59]),
+    "shore": (80,"marimba",[50,55,48,53,50,45,48,55],[69,72,76,74,67,69,64,62]),
+    "day": (75,"harp",[48,55,45,52,53,48,50,55],[67,76,74,72,71,67,64,69]),
+    "sunset": (64,"upright_piano",[45,52,55,50,53,48,47,45],[71,69,64,67,62,64,60,59]),
+    "night": (60,"pizzicato",[52,47,48,50,52,55,47,52],[59,66,64,62,55,59,54,52]),
 }
-for name,(roots,melody) in scores.items():
-    beat = 5/12
-    y = np.zeros((48*RATE,2))
-    for bar in range(16):
-        root = roots[bar%8]
-        at = 2.5*bar
-        note(y,at,5,root,.33,.35,True)
-        note(y,at+.19,4.8,root+7,.17,.66,True)
-        if bar not in (3,7,14,15):
-            for k,pitch in enumerate([root+12,root+19,root+24]):
-                if name=="night" and k!=1:
-                    continue
-                note(y,at+beat*(k*1.5)+rng.uniform(.01,.05),1.9,pitch,.18,.23+.23*k)
-        if bar%4 in (0,1,2):
-            idx = (bar+bar//8*3)%8
-            note(y,at+beat,3.1,melody[idx],.29,.55)
-            if bar%4==1:
-                note(y,at+beat*4,2.3,melody[(idx+1)%8],.21,.42)
-    for delay in (.079,.173,.361,.592):
-        n = round(delay*RATE)
-        y[n:] += .17*y[:-n,::-1]
-    y[:8*RATE] += y[40*RATE:]
-    save("music_"+name,y[:40*RATE],-8,True)
 
-for name in ("surf","forest","crickets"):
-    t = np.arange(26*RATE)/RATE
-    y = np.zeros((len(t),2))
-    for ch in range(2):
-        if name=="surf":
-            swell = (.53+.34*np.sin(.89*t+ch*.27)+.12*np.sin(2.3*t))**2
-            x = noise(t,95,570)*.34 + swell*noise(t,420,5200)
-        elif name=="forest":
-            x = noise(t,180,960)*.43 + noise(t,1300,5800)*(.21+.17*np.sin(1.3*t+ch))
-            for at in (2.1+ch*6,14.3+ch*4):
-                for k in range(3):
-                    u = np.clip((t-at-.22*k)/.16,0,1)
-                    x += .38*np.sin(np.pi*u)**2*np.sin(2*np.pi*(370*u+82*u*u))
-        else:
-            x = noise(t,185,710)*.28
-            for k in range(4):
-                x += .19*np.sin(2*np.pi*(2850+127*k+ch*42)*t)*np.maximum(0,np.sin((46+k*4)*t))**3*np.maximum(0,np.sin((2.5+k*.52)*t+ch))**2
-        y[:,ch] = x
-    fade = np.linspace(0,1,2*RATE)[:,None]
-    y[:2*RATE] = fade*y[:2*RATE]+(1-fade)*y[24*RATE:]
-    save("ambient_"+name,y[:24*RATE],-15,True)
-P = Path("docs/audio")
-P.mkdir(exist_ok=True)
-(P/"assets.json").write_text(json.dumps(manifest,indent=2)+"\n")
+
+def score(name,bpm,lead,roots,melody):
+    beat = 60/bpm
+    length = round(96*beat*RATE)
+    mix = np.zeros((length+5*RATE,2),dtype=np.float32)
+
+    def place(at, voice, pitch, gain, pan):
+        x = note(voice,pitch)
+        start = round((at*beat+rng.uniform(.004,.028))*RATE)
+        mix[start:start+len(x)] += x * gain * np.sqrt([1-pan,pan])
+
+    for bar in range(32):
+        section, k = divmod(bar,8)
+        at = bar*3
+        root = roots[k]
+        if k != 7 or section == 3:
+            place(at, "upright_piano", root, .42,.46)
+        if section != 2 and k not in (3,7):
+            place(at+.5, "harp", root+7,.21,.27)
+            place(at+1.5, "pizzicato", root+12,.15,.72)
+        if section in (1,3) and name not in ("night","prologue"):
+            place(at+2.25, "harp", root+19,.17,.62)
+        if k in (3,6,7) or (section==2 and k!=4):
+            continue
+        offset = [0,3,6,0][section]
+        m = melody[(k+offset)%8]
+        place(at+[0,.5,1,.25][section],lead,m,.48,.52)
+        if k in (0,4) and name!="night":
+            place(at+1.75,lead,melody[(k+offset+1)%8],.32,.43)
+        if section==3 and k in (1,5):
+            place(at+2,"harp",m+12,.18,.65)
+
+    # Early reflections and diffuse tail. Wrap all ringing voices at the bar line.
+    t = np.arange(2*RATE)/RATE
+    for ch in (0,1):
+        impulse = rng.standard_normal(t.size)*np.exp(-4*t)*(t>.032)
+        impulse /= np.linalg.norm(impulse)
+        mix[:,ch] += .26*fftconvolve(mix[:,ch],impulse.astype('f'),mode='full')[:len(mix)]
+    mix[:5*RATE] += mix[length:]
+    save("music_"+name,mix[:length],-8,sorted({lead,"harp","upright_piano","pizzicato"}),True)
+    print(name, length/RATE)
+
+
+for name, params in scores.items():
+    score(name,*params)
+
+for name, a, b, ratio in [("surf","waves/sand","waves/rocks",.42),
+                           ("forest","wind/trees","forest/morning",.7),
+                           ("crickets","night/crickets","wind/open",.31)]:
+    x,y = takes[a], takes[b]
+    mix = unit(x)+ratio*unit(np.roll(y[:,::-1],7*RATE,axis=0))
+    if mix.shape[1]==1:
+        mix = np.column_stack([mix,np.roll(mix,5*RATE,axis=0)])
+    sources = [a,b]
+    if name=="crickets":
+        call = takes["owl/hoot"].mean(axis=1)
+        mix[18*RATE:18*RATE+len(call)] += unit(call)[:,None]*[.12,.06]
+        sources.append("owl/hoot")
+    save("ambient_"+name,mix,-14,sources,True)
+
+docs = Path("docs/audio")
+(docs/"assets.json").write_text(json.dumps(manifest,indent=2)+"\n")
+credits = {v:played.credit(v) for v in played.instruments()}
+(docs/"instruments.json").write_text(json.dumps(credits,indent=2)+"\n")
