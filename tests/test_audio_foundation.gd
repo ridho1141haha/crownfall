@@ -14,6 +14,15 @@ func _check(ok: bool, message: String) -> void:
 
 
 func run() -> void:
+	var bank: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://docs/audio/assets.json"))
+	_check(bank.size() == 34, "complete audio manifest")
+	for id in bank:
+		var item: Dictionary = bank[id]
+		var stream := load("res://assets/audio/" + item["file"]) as AudioStream
+		_check(stream != null, "import " + id)
+		if stream != null:
+			_check(absf(stream.get_length() - float(item["seconds"])) < 0.05, "duration " + id)
+			_check((stream is AudioStreamOggVorbis) if item["loop"] else (stream is AudioStreamWAV), "format " + id)
 	var director := root.get_node("AudioManager")
 	for bus in ["Music", "Ambient", "SFX", "Combat", "World", "UI"]:
 		_check(AudioServer.get_bus_index(bus) >= 0, bus)
