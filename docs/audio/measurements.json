@@ -225,37 +225,37 @@
     "dc": -2e-05
   },
   "music_menu": {
-    "duration": 80.0,
-    "peak_dbfs": -8.0,
-    "true_peak_dbtp": -8.0,
+    "duration": 106.667,
+    "peak_dbfs": -7.9,
+    "true_peak_dbtp": -7.9,
     "lufs": -25.1,
     "clipped_samples": 0,
-    "digital_silence_frac": 0.0001,
+    "digital_silence_frac": 0.0,
     "dc": 0.0
   },
   "music_prologue": {
     "duration": 96.0,
-    "peak_dbfs": -8.1,
-    "true_peak_dbtp": -8.1,
-    "lufs": -25.4,
+    "peak_dbfs": -8.0,
+    "true_peak_dbtp": -8.0,
+    "lufs": -25.1,
     "clipped_samples": 0,
-    "digital_silence_frac": 0.017,
-    "dc": 0.0
+    "digital_silence_frac": 0.0,
+    "dc": -0.0
   },
   "music_shore": {
-    "duration": 72.0,
-    "peak_dbfs": -7.9,
-    "true_peak_dbtp": -7.9,
-    "lufs": -24.9,
+    "duration": 68.571,
+    "peak_dbfs": -9.8,
+    "true_peak_dbtp": -9.7,
+    "lufs": -25.0,
     "clipped_samples": 0,
     "digital_silence_frac": 0.0,
     "dc": 0.0
   },
   "music_day": {
-    "duration": 76.8,
-    "peak_dbfs": -8.1,
-    "true_peak_dbtp": -8.0,
-    "lufs": -24.8,
+    "duration": 98.462,
+    "peak_dbfs": -10.4,
+    "true_peak_dbtp": -10.4,
+    "lufs": -25.0,
     "clipped_samples": 0,
     "digital_silence_frac": 0.0,
     "dc": -0.0
@@ -264,19 +264,19 @@
     "duration": 90.0,
     "peak_dbfs": -8.0,
     "true_peak_dbtp": -8.0,
-    "lufs": -25.0,
+    "lufs": -25.5,
     "clipped_samples": 0,
-    "digital_silence_frac": 0.0053,
+    "digital_silence_frac": 0.0,
     "dc": -0.0
   },
   "music_night": {
-    "duration": 96.0,
+    "duration": 102.857,
     "peak_dbfs": -7.9,
     "true_peak_dbtp": -7.9,
-    "lufs": -26.4,
+    "lufs": -25.4,
     "clipped_samples": 0,
-    "digital_silence_frac": 0.0172,
-    "dc": 0.0
+    "digital_silence_frac": 0.0,
+    "dc": -0.0
   },
   "ambient_surf": {
     "duration": 32.0,

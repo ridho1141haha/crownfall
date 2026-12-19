@@ -8,7 +8,22 @@ AudioManager owns two music players, two environmental players and three UI voic
 
 ## Earshot and SFX Kit revision
 
-All 34 audio files were rebuilt. Each score uses 32 bars of 3/4 with a varied reprise, soft attacks, stereo reflections and tails wrapped at the bar line. The opening E–B–A–E phrase also accompanies the crown. Menu, prologue, coast, daylight, sunset and night run for 80, 96, 72, 76.8, 90 and 96 seconds respectively. The forest, surf and cricket layers use pairs of 32-second seamless beds. N6.19 continues to own the underlying atmospheric drone. A dedicated three-voice prologue pool follows scene lifetime.
+The current score replaces all six V2 music loops. It retains the original 25 effects and three stereo beds from the Earshot and SFX Kit revision. N6.19 continues to own the underlying atmospheric drone. A dedicated three-voice prologue pool follows scene lifetime.
+
+## Chamber arrangements
+
+The 32-bar arrangements include a contrasting middle eight. Parts wrap across the loop boundary and use the same short room response. The voices combine Earshot's learned instruments with its air, warm and string synthesizer patches. The score is instrumental.
+
+| Track | Metre | BPM | Length | Arrangement |
+| --- | --- | --- | --- | --- |
+| Menu | 4/4 | 72 | 106.67 s | Piano states E–B–A–E, with harp and sustained inner parts entering gradually |
+| Prologue | 3/4 | 60 | 96 s | Broken harp phrases over a low, slow-moving accompaniment |
+| Shore | 3/4 | 84 | 68.57 s | Pizzicato and marimba alternate on dotted beats |
+| Day | 4/4 | 78 | 98.46 s | Offset harp figures, piano melody and an airy sustained voice |
+| Sunset | 3/4 | 64 | 90 s | Descending piano line and close string voicings |
+| Night | 3/4 | 56 | 102.86 s | Low open fifths, isolated harp answers and sparse pulses |
+
+Run `python scripts/tools/render_audio.py --music-only` to preserve all non-musical assets. Optional track names such as `--music-only day shore` limit the rebuild. Run measurements again after rendering.
 
 ## Sources and tools
 
@@ -37,4 +52,4 @@ bash tests/run_all.sh
 
 The new regression covers bus presence, overlap, missing IDs, priorities, pause, rapid transitions, mute and release. Retain N6.16 through N6.19 for gameplay, phase continuity and restoration. Run Linux CI with the sandbox gate.
 
-Listening QA remains open. Compare warning audibility against Ward Pulse and damage on laptop speakers and headphones. Listen through at least two complete cycles and a Night Continue. Check loop seams, short transition interruptions, fatigue from repeating phrases, mono compatibility, pause levels and output headroom before changing gains. Next steps are longer score arrangements, randomized environmental calls, positional world cues and per-event variations.
+Listening QA remains open. Compare warning audibility against Ward Pulse and damage on laptop speakers and headphones. Listen through at least two complete cycles and a Night Continue. Check loop seams, short transition interruptions, fatigue from repeating phrases, mono compatibility, pause levels and output headroom before changing gains. Future listening sessions can inform positional world cues and per-event variations.

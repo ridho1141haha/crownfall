@@ -313,24 +313,27 @@
   },
   "music_menu": {
     "sources": [
+      "air_pad",
       "harp",
       "pizzicato",
+      "string_pad",
       "upright_piano"
     ],
-    "sha256": "627d0f99855daa66716953b8e29110144c05eba4d6dc13e5415c364d884face0",
+    "sha256": "9756b44cc9c2aa5ab78385d7a582ec6574c3a302411308604c972829081fb69f",
     "file": "music_menu.ogg",
-    "seconds": 80.0,
+    "seconds": 106.6667,
     "channels": 2,
     "loop": true,
     "target_peak_dbfs": -8
   },
   "music_prologue": {
     "sources": [
+      "air_pad",
       "harp",
-      "pizzicato",
-      "upright_piano"
+      "upright_piano",
+      "warm_pad"
     ],
-    "sha256": "018fd776216cdf25742dfc5794b091647701f58bce39d87eb1ac50d799f50578",
+    "sha256": "70f704183a05e70b9b9ea1a1063a98d3c85087f0baf252d3b2d2346472eaa79f",
     "file": "music_prologue.ogg",
     "seconds": 96.0,
     "channels": 2,
@@ -339,38 +342,40 @@
   },
   "music_shore": {
     "sources": [
+      "air_pad",
       "harp",
       "marimba",
-      "pizzicato",
-      "upright_piano"
+      "pizzicato"
     ],
-    "sha256": "e431caa13cbfb80f083e4e87926890c5fe3021621e89e740385269c80f0bf66e",
+    "sha256": "ab064983016270c4e649b082426ac0bab088a08a6b74f77719f8b235356e3b14",
     "file": "music_shore.ogg",
-    "seconds": 72.0,
+    "seconds": 68.5714,
     "channels": 2,
     "loop": true,
-    "target_peak_dbfs": -8
+    "target_peak_dbfs": -9.9
   },
   "music_day": {
     "sources": [
+      "air_pad",
       "harp",
       "pizzicato",
       "upright_piano"
     ],
-    "sha256": "599136cf48477c1b2d4008a7bff18b29a1425291fd2dfc3f9d81124c63ac5f5a",
+    "sha256": "543c193cec2e24fd8975c7ae1f45193d91d4aa364e2e7242c60574e33a396132",
     "file": "music_day.ogg",
-    "seconds": 76.8,
+    "seconds": 98.4615,
     "channels": 2,
     "loop": true,
-    "target_peak_dbfs": -8
+    "target_peak_dbfs": -10.6
   },
   "music_sunset": {
     "sources": [
+      "air_pad",
       "harp",
-      "pizzicato",
+      "string_pad",
       "upright_piano"
     ],
-    "sha256": "7b5f79a8f1df05be457edebb50b57460ee50d5eef7853e950bb9299b94d87cf3",
+    "sha256": "fdb9385ed1018265d49b66d86e1715e45f7dd180dc2fde01d26b3f6e66c383fe",
     "file": "music_sunset.ogg",
     "seconds": 90.0,
     "channels": 2,
@@ -379,13 +384,15 @@
   },
   "music_night": {
     "sources": [
+      "air_pad",
       "harp",
+      "marimba",
       "pizzicato",
-      "upright_piano"
+      "warm_pad"
     ],
-    "sha256": "deccae258f39ccdd4db88d6377cf7e88a1ba500b24cb78454d2e8c129f27c5ff",
+    "sha256": "5b99c599ba6ddb30510aa4a6c872e9dbdcbabfb9d0a24e49e109ffd08ca94fe3",
     "file": "music_night.ogg",
-    "seconds": 96.0,
+    "seconds": 102.8571,
     "channels": 2,
     "loop": true,
     "target_peak_dbfs": -8
