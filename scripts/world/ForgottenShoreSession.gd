@@ -23,6 +23,11 @@ const SHIPWRECK_COSTS: Array[Dictionary] = [
 	{"gold": 2, "wood": 3, "stone": 2},
 	{"gold": 2, "wood": 2, "stone": 1},
 ]
+const SURF_AMBIENT_STREAM_PATH: String = "res://assets/audio/ambient_surf.ogg"
+const SURF_AMBIENT_BUS: StringName = &"Ambient"
+const SURF_AMBIENT_NODE_NAME: String = "SpatialSurfAmbience"
+const SURF_AMBIENT_MAX_DISTANCE: float = 800.0
+const SURF_AMBIENT_ATTENUATION: float = 1.5
 
 var economy: EconomyLedger = EconomyLedger.new({"gold": 2, "wood": 2, "stone": 1})
 var building_mgr: BuildingManager = BuildingManager.new()
@@ -62,6 +67,7 @@ var _actor_positions: Dictionary = {"player_1": 0.0}
 var _farm_timers: Dictionary = {}
 var fx: ShoreFX = null
 var view: ShoreView = null
+var _spatial_surf_player: AudioStreamPlayer2D = null
 var _stagger_cooldown: float = 0.0
 var _last_rejection_reason: String = ""
 var _last_rollback_failure_reason: String = ""
@@ -104,6 +110,7 @@ func _ready() -> void:
 	EldergroveHandoffBridge.invalidate_pending("forgotten_shore_session_started")
 	var cam: Camera2D = (player.get_node_or_null("Camera2D") as Camera2D) if player != null else null
 	fx = ShoreFX.new(self, sfx_player, cam)
+	_setup_spatial_surf_ambience()
 	if player != null:
 		player.footstep.connect(func() -> void: fx.play_sfx("sfx_step", 0.14))
 	view = ShoreView.new(self)
@@ -142,6 +149,50 @@ func _setup_pause_menu() -> void:
 	add_child(pause_menu)
 
 
+func get_spatial_surf_player() -> AudioStreamPlayer2D:
+	return _spatial_surf_player
+
+
+func _setup_spatial_surf_ambience(anchor_override: Node2D = null, stream_path: String = SURF_AMBIENT_STREAM_PATH) -> bool:
+	_teardown_spatial_surf_ambience()
+	var anchor: Node2D = anchor_override if anchor_override != null else (get_node_or_null("WorldObjects/ShipwreckAnchor") as Node2D)
+	if anchor == null or not is_instance_valid(anchor):
+		return false
+	for child in anchor.get_children():
+		if child is AudioStreamPlayer2D and child.name == SURF_AMBIENT_NODE_NAME:
+			(child as AudioStreamPlayer2D).stop()
+			child.free()
+	if stream_path.is_empty() or not ResourceLoader.exists(stream_path):
+		return false
+	var stream: AudioStream = load(stream_path) as AudioStream
+	if stream == null:
+		return false
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	var emitter := AudioStreamPlayer2D.new()
+	emitter.name = SURF_AMBIENT_NODE_NAME
+	emitter.stream = stream
+	emitter.bus = SURF_AMBIENT_BUS
+	emitter.max_distance = SURF_AMBIENT_MAX_DISTANCE
+	emitter.attenuation = SURF_AMBIENT_ATTENUATION
+	emitter.position = Vector2.ZERO
+	emitter.process_mode = Node.PROCESS_MODE_PAUSABLE
+	anchor.add_child(emitter)
+	emitter.play()
+	_spatial_surf_player = emitter
+	return true
+
+
+func _teardown_spatial_surf_ambience() -> void:
+	if _spatial_surf_player != null and is_instance_valid(_spatial_surf_player):
+		_spatial_surf_player.stop()
+		_spatial_surf_player.stream = null
+		if _spatial_surf_player.get_parent() != null:
+			_spatial_surf_player.get_parent().remove_child(_spatial_surf_player)
+		_spatial_surf_player.queue_free()
+	_spatial_surf_player = null
+
+
 func _exit_tree() -> void:
 	if _departure_in_progress and not _scene_change_committed:
 		cancel_voyage_transition("scene_unloaded")
@@ -149,6 +200,7 @@ func _exit_tree() -> void:
 		_voyage_control_lock.unlock()
 	if chapter1_narrative != null:
 		chapter1_narrative.teardown()
+	_teardown_spatial_surf_ambience()
 	if fx != null:
 		fx.detach()
 	if get_tree() != null:

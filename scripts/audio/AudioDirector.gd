@@ -56,7 +56,6 @@ func set_level(key: String, value: float) -> void:
 func select(place: String) -> void:
 	var bed := ""
 	match place:
-		"shore": bed = "surf"
 		"day", "sunset": bed = "forest"
 		"night": bed = "crickets"
 	_crossfade(music, "music_" + place)
