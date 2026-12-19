@@ -50,9 +50,43 @@ func run() -> void:
 	_check(pool.players.all(func(p): return p.playing and p.bus == &"Combat"), "routing")
 	var oldest_slot: AudioStreamPlayer = pool.players[0]
 	_check(pool.trigger("sfx_dawn"), "milestone sfx_dawn is never dropped under combat saturation")
-	_check(oldest_slot.bus == &"World" and pool.players[1] == oldest_slot and pool.get_steal_count() == 3, "sfx_dawn steals oldest eligible slot on World bus")
+	_check(pool.get_milestone_player() != null and pool.get_milestone_player().playing and pool.get_milestone_player().bus == &"World", "milestone sfx_dawn plays on dedicated World bus voice")
+	_check(pool.players.all(func(p): return p.playing and p.bus == &"Combat") and pool.get_steal_count() == 2, "milestone sfx_dawn never steals or cuts off active CRITICAL combat voices")
+	_check(pool.trigger("sfx_breach") and pool.players[1] == oldest_slot and pool.get_steal_count() == 3, "same-tier CRITICAL sound steals oldest LRU slot cleanly")
 	oldest_slot.stop()
 	_check(pool.trigger("sfx_coin") and pool.get_steal_count() == 3, "stopped voice is reused without stealing")
+
+	# Full 10-slot CRITICAL saturation audit (matching ShoreFX capacity = 10)
+	var full_anchor := AudioStreamPlayer.new()
+	director.add_child(full_anchor)
+	var full_pool := AudioVoicePool.new(full_anchor, 10)
+	var critical_ids: Array[String] = ["sfx_hit", "sfx_threat_windup", "sfx_ward_pulse", "sfx_breach"]
+	var captured_streams: Array[AudioStream] = []
+	for i in range(10):
+		_check(full_pool.trigger(critical_ids[i % critical_ids.size()]), "fill CRITICAL slot %d" % i)
+		captured_streams.append(full_pool.players[full_pool.players.size() - 1].stream)
+	_check(full_pool.players.size() == 10 and full_pool.get_steal_count() == 0, "10-slot pool fills all 10 CRITICAL voices with 0 steals")
+	_check(not full_pool.trigger("sfx_swing") and not full_pool.trigger("sfx_coin"), "COMBAT and WORLD sounds are dropped under full 10-slot CRITICAL saturation")
+	_check(full_pool.get_drop_count("sfx_swing") == 1 and full_pool.get_drop_count("sfx_coin") == 1, "drop telemetry records rejected COMBAT and WORLD sounds accurately")
+	_check(full_pool.trigger("sfx_dawn"), "sfx_dawn plays cleanly under full 10-slot CRITICAL saturation")
+	_check(full_pool.get_steal_count() == 0 and full_pool.get_milestone_player() != null and full_pool.get_milestone_player().playing and full_pool.get_milestone_player().bus == &"World", "sfx_dawn uses reserved World milestone voice with 0 steals")
+	_check(full_pool.trigger("sfx_crown") and full_pool.trigger("sfx_storm"), "sfx_crown and sfx_storm play on reserved milestone voice under full CRITICAL saturation")
+	_check(full_pool.get_steal_count() == 2 and full_pool.get_milestone_player().playing and full_pool.get_milestone_player().bus == &"World", "overlapping milestone cues reuse only reserved milestone voice and record steal telemetry")
+	var all_critical_intact := true
+	for i in range(10):
+		var v: AudioStreamPlayer = full_pool.players[i]
+		if not v.playing or v.bus != &"Combat" or v.stream != captured_streams[i]:
+			all_critical_intact = false
+			break
+	_check(all_critical_intact, "all 10 CRITICAL combat voices remain playing and uninterrupted after sfx_dawn/sfx_crown/sfx_storm")
+	full_pool.get_milestone_player().stop()
+	_check(full_pool.trigger("sfx_dawn") and full_pool.get_steal_count() == 2, "stopped milestone voice is reused without incrementing steal count")
+	var freed_slot: AudioStreamPlayer = full_pool.players[0]
+	freed_slot.stop()
+	_check(full_pool.trigger("sfx_coin") and freed_slot.playing and freed_slot.bus == &"World" and full_pool.get_steal_count() == 2, "finished CRITICAL slot is reused by WORLD sound without stealing")
+	full_pool.release()
+	_check(full_pool.players.is_empty() and full_pool.get_milestone_player() == null and not full_anchor.playing, "full 10-slot pool and reserved milestone voice release cleanly")
+	full_anchor.queue_free()
 	director.select("day")
 	var first: AudioStreamPlayer = director.music[0]
 	director.select("day")

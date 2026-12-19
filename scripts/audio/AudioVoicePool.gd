@@ -8,6 +8,7 @@ const WORLD_CRITICAL := ["sfx_dawn", "sfx_crown", "sfx_storm"]
 const WORLD := ["sfx_coin", "sfx_build", "sfx_sunset", "sfx_night", "sfx_fire", "sfx_repair", "sfx_rest", "sfx_recruit", "sfx_step"]
 const UI := ["sfx_click", "sfx_hover", "sfx_error"]
 var players: Array[AudioStreamPlayer] = []
+var _milestone_player: AudioStreamPlayer = null
 var _cache := {}
 var _anchor: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
@@ -30,12 +31,14 @@ func _init(anchor: AudioStreamPlayer, capacity: int) -> void:
 func trigger(id: String) -> bool:
 	var route := "World"
 	var priority := 1
+	var is_milestone := false
 	if id in CRITICAL or id in COMBAT:
 		priority = 3 if id in CRITICAL else 2
 		route = "Combat"
 	elif id in WORLD_CRITICAL:
 		priority = 3
 		route = "World"
+		is_milestone = true
 	elif id in UI:
 		priority = 1 if id == "sfx_hover" else 2
 		route = "UI"
@@ -48,6 +51,22 @@ func trigger(id: String) -> bool:
 		_cache[id] = load(path) as AudioStream
 	if _cache[id] == null:
 		return false
+	if is_milestone:
+		if _milestone_player == null or not is_instance_valid(_milestone_player):
+			if _anchor == null or not is_instance_valid(_anchor):
+				return false
+			_milestone_player = AudioStreamPlayer.new()
+			_milestone_player.volume_db = _anchor.volume_db
+			_anchor.add_child(_milestone_player)
+		if _milestone_player.playing:
+			_steal_count += 1
+		_milestone_player.set_meta("priority", priority)
+		_milestone_player.bus = route
+		_milestone_player.pitch_scale = _rng.randf_range(0.96, 1.04)
+		_milestone_player.stream = _cache[id]
+		_milestone_player.play()
+		_record_play(id)
+		return true
 	var selected: AudioStreamPlayer
 	var stolen := false
 	for voice in players:
@@ -71,11 +90,19 @@ func trigger(id: String) -> bool:
 	selected.pitch_scale = _rng.randf_range(0.96, 1.04)
 	selected.stream = _cache[id]
 	selected.play()
+	_record_play(id)
+	return true
+
+
+func _record_play(id: String) -> void:
 	_play_counts[id] = int(_play_counts.get(id, 0)) + 1
 	if _play_history.size() >= 128:
 		_play_history.pop_front()
 	_play_history.append(id)
-	return true
+
+
+func get_milestone_player() -> AudioStreamPlayer:
+	return _milestone_player
 
 
 func get_play_count(id: String) -> int:
@@ -109,5 +136,11 @@ func release() -> void:
 			if voice != _anchor and voice.is_inside_tree():
 				voice.queue_free()
 	players.clear()
+	if _milestone_player != null and is_instance_valid(_milestone_player):
+		_milestone_player.stop()
+		_milestone_player.stream = null
+		if _milestone_player.is_inside_tree():
+			_milestone_player.queue_free()
+	_milestone_player = null
 	_cache.clear()
 	reset_telemetry()
